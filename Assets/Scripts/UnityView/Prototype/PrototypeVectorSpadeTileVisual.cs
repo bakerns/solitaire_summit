@@ -1,7 +1,7 @@
-using Solivere.Core;
+using SolitaireSummit.Core;
 using UnityEngine;
 
-namespace Solivere.UnityView.Prototype
+namespace SolitaireSummit.UnityView.Prototype
 {
     public sealed class PrototypeVectorSpadeTileVisual : MonoBehaviour
     {
@@ -11,7 +11,7 @@ namespace Solivere.UnityView.Prototype
         private Color[] _lightingColors;
         private MaterialPropertyBlock _propertyBlock;
         private const int TileCornerSegments = 32;
-        private const string TileBodyResourcePath = "Solivere/tile_body/summit_ivory_tile_base";
+        private const string TileBodyResourcePath = "SolitaireSummit/tile_body/summit_ivory_tile_base";
         private static Sprite _tileBodySprite;
         private int _lastSortingOrder = int.MinValue;
         private Color _lastTint = new Color(float.NaN, float.NaN, float.NaN, float.NaN);
@@ -317,7 +317,7 @@ namespace Solivere.UnityView.Prototype
 
         private static Material ShapeBevelMaterial(Texture2D normalMap)
         {
-            var shader = Shader.Find("Solivere/Shape Bevel");
+            var shader = Shader.Find("SolitaireSummit/Shape Bevel");
             var material = shader == null
                 ? new Material(Shader.Find("Sprites/Default"))
                 : new Material(shader)

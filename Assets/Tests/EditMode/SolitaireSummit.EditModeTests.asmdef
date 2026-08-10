@@ -1,9 +1,9 @@
 {
-  "name": "Solivere.EditModeTests",
-  "rootNamespace": "Solivere.Tests.EditMode",
+  "name": "SolitaireSummit.EditModeTests",
+  "rootNamespace": "SolitaireSummit.Tests.EditMode",
   "references": [
-    "Solivere.Core",
-    "Solivere.UnityView.Prototype"
+    "SolitaireSummit.Core",
+    "SolitaireSummit.UnityView.Prototype"
   ],
   "includePlatforms": [
     "Editor"

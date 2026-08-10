@@ -1,4 +1,4 @@
-Shader "Solivere/Shape Bevel"
+Shader "SolitaireSummit/Shape Bevel"
 {
     Properties
     {

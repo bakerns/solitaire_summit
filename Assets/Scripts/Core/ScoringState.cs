@@ -1,6 +1,6 @@
 using System;
 
-namespace Solivere.Core
+namespace SolitaireSummit.Core
 {
     [Serializable]
     public struct ScoringState

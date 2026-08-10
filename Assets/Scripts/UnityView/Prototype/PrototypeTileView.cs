@@ -1,7 +1,7 @@
-using Solivere.Core;
+using SolitaireSummit.Core;
 using UnityEngine;
 
-namespace Solivere.UnityView.Prototype
+namespace SolitaireSummit.UnityView.Prototype
 {
     [RequireComponent(typeof(SpriteRenderer))]
     [RequireComponent(typeof(BoxCollider2D))]
@@ -33,7 +33,7 @@ namespace Solivere.UnityView.Prototype
         public int HomeSortingOrder => _homeSortingOrder;
         public bool IsAnimating => _moveRoutine != null;
 
-        public void Initialize(SoliverePrototypeController controller, int tileId, Sprite sprite, Camera camera, float targetWorldWidth, float visualWorldWidth)
+        public void Initialize(SolitaireSummitPrototypeController controller, int tileId, Sprite sprite, Camera camera, float targetWorldWidth, float visualWorldWidth)
         {
             TileId = tileId;
             _targetWorldWidth = targetWorldWidth;

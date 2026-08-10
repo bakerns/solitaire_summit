@@ -1,6 +1,6 @@
 using System;
 
-namespace Solivere.Core
+namespace SolitaireSummit.Core
 {
     public sealed class ScoringSystem
     {

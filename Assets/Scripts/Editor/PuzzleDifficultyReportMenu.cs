@@ -1,17 +1,17 @@
 using System.IO;
 using System.Text;
-using Solivere.Core;
+using SolitaireSummit.Core;
 using UnityEditor;
 using UnityEngine;
 
-namespace Solivere.EditorTools
+namespace SolitaireSummit.EditorTools
 {
     public static class PuzzleDifficultyReportMenu
     {
         private const int DefaultSeedCount = 100;
         private const string OutputPath = "Docs/puzzle-difficulty-report.csv";
 
-        [MenuItem("Solivere/Analysis/Generate 100 Seed Difficulty Report")]
+        [MenuItem("SolitaireSummit/Analysis/Generate 100 Seed Difficulty Report")]
         public static void GenerateDefaultReport()
         {
             GenerateReport(OutputPath, DefaultSeedCount);
@@ -64,7 +64,7 @@ namespace Solivere.EditorTools
 
             File.WriteAllText(outputPath, builder.ToString());
             AssetDatabase.Refresh();
-            Debug.Log("Generated Solivere puzzle difficulty report: " + outputPath);
+            Debug.Log("Generated SolitaireSummit puzzle difficulty report: " + outputPath);
         }
 
         private static string EscapeCsv(string value)

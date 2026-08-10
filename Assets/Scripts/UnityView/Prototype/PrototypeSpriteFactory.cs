@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Solivere.Core;
+using SolitaireSummit.Core;
 using UnityEngine;
 
-namespace Solivere.UnityView.Prototype
+namespace SolitaireSummit.UnityView.Prototype
 {
     public static class PrototypeSpriteFactory
     {

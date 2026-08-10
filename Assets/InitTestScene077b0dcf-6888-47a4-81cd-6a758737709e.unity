@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.TestRunner::UnityEngine.TestTools.TestRunner.PlaymodeTestsController
   m_AssembliesWithTests:
-  - Solivere.PlayModeTests
+  - SolitaireSummit.PlayModeTests
   - Unity.InputSystem.TestFramework
   - Unity.PerformanceTesting
   - UnityEngine.TestRunner
@@ -170,7 +170,7 @@ MonoBehaviour:
     - testMode: 4
       assemblyNames: []
       groupNames:
-      - Solivere.Tests.PlayMode.VisualQaCaptureTests.CapturesCorePrototypeScreens
+      - SolitaireSummit.Tests.PlayMode.VisualQaCaptureTests.CapturesCorePrototypeScreens
       categoryNames: []
       testNames: []
       synchronousOnly: 0

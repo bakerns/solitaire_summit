@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_PATH="${SOLIVERE_PROJECT_PATH:-/Users/nicholasbaker/Solivere}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_PATH="${SOLITAIRE_SUMMIT_PROJECT_PATH:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 UNITY_PATH="${UNITY_PATH:-/Applications/Unity/Hub/Editor/6000.5.4f1/Unity.app/Contents/MacOS/Unity}"
-BUILD_PATH="${SOLIVERE_IOS_BUILD_PATH:-/Users/nicholasbaker/Unity-Solivere-Builds}"
-DERIVED_DATA_PATH="${SOLIVERE_DERIVED_DATA_PATH:-$BUILD_PATH/DerivedData}"
-TEAM_ID="${SOLIVERE_IOS_TEAM_ID:-AT55TS42Y8}"
-BUNDLE_ID="${SOLIVERE_IOS_BUNDLE_ID:-com.nicholasbaker.solivere}"
-CONFIGURATION="${SOLIVERE_IOS_CONFIGURATION:-Release}"
-DEVELOPMENT_BUILD="${SOLIVERE_IOS_DEVELOPMENT_BUILD:-0}"
-SCHEME="${SOLIVERE_IOS_SCHEME:-Unity-iPhone}"
-DEVICE_ID="${SOLIVERE_IOS_DEVICE_ID:-}"
-CLEAN_LEGACY_APPS="${SOLIVERE_CLEAN_LEGACY_APPS:-1}"
+BUILD_PATH="${SOLITAIRE_SUMMIT_IOS_BUILD_PATH:-/Users/nicholasbaker/Unity-SolitaireSummit-Builds}"
+DERIVED_DATA_PATH="${SOLITAIRE_SUMMIT_DERIVED_DATA_PATH:-$BUILD_PATH/DerivedData}"
+TEAM_ID="${SOLITAIRE_SUMMIT_IOS_TEAM_ID:-AT55TS42Y8}"
+BUNDLE_ID="${SOLITAIRE_SUMMIT_IOS_BUNDLE_ID:-com.nicholasbaker.solitaire_summit}"
+CONFIGURATION="${SOLITAIRE_SUMMIT_IOS_CONFIGURATION:-Release}"
+DEVELOPMENT_BUILD="${SOLITAIRE_SUMMIT_IOS_DEVELOPMENT_BUILD:-0}"
+SCHEME="${SOLITAIRE_SUMMIT_IOS_SCHEME:-Unity-iPhone}"
+DEVICE_ID="${SOLITAIRE_SUMMIT_IOS_DEVICE_ID:-}"
+CLEAN_LEGACY_APPS="${SOLITAIRE_SUMMIT_CLEAN_LEGACY_APPS:-1}"
 LEGACY_BUNDLE_IDS=(
   "com.Unity-Technologies.com.unity.template.urp-blank"
   "com.unity3d.Unity-iPhone"
-  "com.unity3d.Solivere"
+  "com.unity3d.SolitaireSummit"
 )
 
 if [[ ! -x "$UNITY_PATH" ]]; then
@@ -24,7 +25,7 @@ if [[ ! -x "$UNITY_PATH" ]]; then
 fi
 
 if [[ -z "$DEVICE_ID" ]]; then
-  DEVICE_JSON="$(mktemp -t solivere-devices.XXXXXX.json)"
+  DEVICE_JSON="$(mktemp -t solitaire_summit-devices.XXXXXX.json)"
   xcrun devicectl list devices --json-output "$DEVICE_JSON" >/dev/null
   DEVICE_ID="$(python3 - "$DEVICE_JSON" <<'PY'
 import json
@@ -51,20 +52,20 @@ PY
 fi
 
 if [[ -z "$DEVICE_ID" ]]; then
-  echo "No paired available iPhone found. Connect/unlock your iPhone, or set SOLIVERE_IOS_DEVICE_ID." >&2
+  echo "No paired available iPhone found. Connect/unlock your iPhone, or set SOLITAIRE_SUMMIT_IOS_DEVICE_ID." >&2
   exit 1
 fi
 
 echo "Exporting Unity iOS project..."
-SOLIVERE_IOS_BUILD_PATH="$BUILD_PATH" \
-SOLIVERE_IOS_TEAM_ID="$TEAM_ID" \
-SOLIVERE_IOS_BUNDLE_ID="$BUNDLE_ID" \
-SOLIVERE_IOS_DEVELOPMENT_BUILD="$DEVELOPMENT_BUILD" \
+SOLITAIRE_SUMMIT_IOS_BUILD_PATH="$BUILD_PATH" \
+SOLITAIRE_SUMMIT_IOS_TEAM_ID="$TEAM_ID" \
+SOLITAIRE_SUMMIT_IOS_BUNDLE_ID="$BUNDLE_ID" \
+SOLITAIRE_SUMMIT_IOS_DEVELOPMENT_BUILD="$DEVELOPMENT_BUILD" \
 "$UNITY_PATH" \
   -batchmode \
   -quit \
   -projectPath "$PROJECT_PATH" \
-  -executeMethod Solivere.Editor.SolivereIosBuild.BuildIosForDevice \
+  -executeMethod SolitaireSummit.Editor.SolitaireSummitIosBuild.BuildIosForDevice \
   -logFile "$BUILD_PATH/unity-ios-build.log"
 
 XCODE_PROJECT="$BUILD_PATH/Unity-iPhone.xcodeproj"
@@ -107,7 +108,7 @@ xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"
 
 echo "Launching $BUNDLE_ID..."
 xcrun devicectl device process launch --device "$DEVICE_ID" "$BUNDLE_ID" || {
-  echo "Installed successfully, but launch failed. Open Solivere manually on the phone." >&2
+  echo "Installed successfully, but launch failed. Open SolitaireSummit manually on the phone." >&2
 }
 
 echo "Done."

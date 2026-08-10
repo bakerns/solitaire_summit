@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Solivere.Core;
+using SolitaireSummit.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
@@ -11,9 +11,9 @@ using UnityEngine.TextCore.LowLevel;
 using UnityEngine.InputSystem;
 #endif
 
-namespace Solivere.UnityView.Prototype
+namespace SolitaireSummit.UnityView.Prototype
 {
-    public sealed class SoliverePrototypeController : MonoBehaviour
+    public sealed class SolitaireSummitPrototypeController : MonoBehaviour
     {
         private const int BoardSortingBaseOrder = 20;
         private const int BoardRowSortingStride = 20;
@@ -902,7 +902,7 @@ namespace Solivere.UnityView.Prototype
             bg.transform.SetParent(_uiRoot);
             bg.transform.position = new Vector3(0f, 0f, 4f);
             var renderer = bg.AddComponent<SpriteRenderer>();
-            renderer.sprite = PrototypeSpriteFactory.LoadSprite("Solivere/ui/gameplay_screen/background", 120f);
+            renderer.sprite = PrototypeSpriteFactory.LoadSprite("SolitaireSummit/ui/gameplay_screen/background", 120f);
             renderer.sortingOrder = -100;
             SetSpriteWorldSize(
                 renderer,
@@ -1003,11 +1003,11 @@ namespace Solivere.UnityView.Prototype
             _holdGlowRenderer = CreateHoldGlow();
             _holdGlowBaseScale = _holdGlowRenderer.transform.localScale;
             SetHoldWellState(occupied: false, animateReceive: false);
-            _drawRecycleArrowRenderer = CreateSprite("Draw Redraw Arrow", "Solivere/ui/undo_button", _drawPosition + new Vector3(0f, 0f, -0.08f), 12, PrototypeVisualMetrics.UndoButtonScale * 0.62f, 135f);
+            _drawRecycleArrowRenderer = CreateSprite("Draw Redraw Arrow", "SolitaireSummit/ui/undo_button", _drawPosition + new Vector3(0f, 0f, -0.08f), 12, PrototypeVisualMetrics.UndoButtonScale * 0.62f, 135f);
             _drawRecycleArrowBaseScale = _drawRecycleArrowRenderer.transform.localScale;
             _drawRecycleArrowRenderer.color = new Color(1f, 0.88f, 0.22f, 0.82f);
             _drawRecycleArrowRenderer.enabled = false;
-            _drawStackRenderer = CreateTileSizedSprite("Draw Stack", "Solivere/tiles/tile_back", new Vector3(_drawPosition.x, _drawPosition.y - 0.02f, -0.2f), 15, 128f);
+            _drawStackRenderer = CreateTileSizedSprite("Draw Stack", "SolitaireSummit/tiles/tile_back", new Vector3(_drawPosition.x, _drawPosition.y - 0.02f, -0.2f), 15, 128f);
             _drawStackBaseScale = _drawStackRenderer.transform.localScale;
 
             CreateLabelWithShadow("DRAW", _layout.DrawLabelPosition);
@@ -1073,7 +1073,7 @@ namespace Solivere.UnityView.Prototype
             _homeRoot.SetParent(_uiRoot);
 
             var worldWidth = PrototypeVisualMetrics.PortraitWorldHeight * PrototypeVisualMetrics.TargetPortraitAspect;
-            var background = CreateSprite("Home Background", "Solivere/ui/home_screen/background", Vector3.forward * -0.8f, 300, 1f, 120f);
+            var background = CreateSprite("Home Background", "SolitaireSummit/ui/home_screen/background", Vector3.forward * -0.8f, 300, 1f, 120f);
             background.transform.SetParent(_homeRoot);
             SetSpriteWorldSize(background, worldWidth, PrototypeVisualMetrics.PortraitWorldHeight);
             var backgroundCollider = background.gameObject.AddComponent<BoxCollider2D>();
@@ -1081,13 +1081,13 @@ namespace Solivere.UnityView.Prototype
             backgroundCollider.size = background.sprite.bounds.size;
             background.gameObject.AddComponent<PrototypeClickTarget>().Initialize(() => { });
 
-            var logo = CreateSprite("Home Logo", "Solivere/ui/home_screen/logo", new Vector3(0f, 3.05f, -0.9f), 340, 1f, 220f);
+            var logo = CreateSprite("Home Logo", "SolitaireSummit/ui/home_screen/logo", new Vector3(0f, 3.05f, -0.9f), 340, 1f, 220f);
             logo.transform.SetParent(_homeRoot);
             SetSpriteWorldSize(logo, 7.55f, 4.22f);
 
             var optionsButton = CreateSpriteButton(
                 "Home Options Button",
-                "Solivere/ui/home_screen/gear_button",
+                "SolitaireSummit/ui/home_screen/gear_button",
                 new Vector3(worldWidth * 0.5f - 0.78f, 8.42f, -0.92f),
                 350,
                 1f,
@@ -1129,7 +1129,7 @@ namespace Solivere.UnityView.Prototype
             var worldWidth = PrototypeVisualMetrics.PortraitWorldHeight * PrototypeVisualMetrics.TargetPortraitAspect;
             var overlayCanvasWidth = worldWidth * AreYouSureVisibleWidthFraction / AreYouSurePanelCanvasWidthFraction;
             var overlayCanvasHeight = overlayCanvasWidth * AreYouSureCanvasAspect;
-            var overlay = CreateSprite("Are You Sure Overlay Art", "Solivere/ui/scene_generator/are_you_sure_01", new Vector3(0f, 0f, -0.84f), ModalPanelSortingOrder, 1f, 120f);
+            var overlay = CreateSprite("Are You Sure Overlay Art", "SolitaireSummit/ui/scene_generator/are_you_sure_01", new Vector3(0f, 0f, -0.84f), ModalPanelSortingOrder, 1f, 120f);
             overlay.transform.SetParent(_endConfirmRoot, worldPositionStays: true);
             SetSpriteWorldSize(overlay, overlayCanvasWidth, overlayCanvasHeight);
 
@@ -1157,7 +1157,7 @@ namespace Solivere.UnityView.Prototype
             _resultsFireGroup = CreateUiGroup(_resultsRoot, "Results Fire Group");
 
             var worldWidth = PrototypeVisualMetrics.PortraitWorldHeight * PrototypeVisualMetrics.TargetPortraitAspect;
-            var background = CreateSprite("Round Over Background", "Solivere/ui/round_over/background", new Vector3(0f, 0f, -0.84f), 300, 1f, 120f);
+            var background = CreateSprite("Round Over Background", "SolitaireSummit/ui/round_over/background", new Vector3(0f, 0f, -0.84f), 300, 1f, 120f);
             background.transform.SetParent(_resultsPanelRoot);
             SetSpriteWorldSize(background, worldWidth, PrototypeVisualMetrics.PortraitWorldHeight);
             var backgroundCollider = background.gameObject.AddComponent<BoxCollider2D>();
@@ -1165,12 +1165,12 @@ namespace Solivere.UnityView.Prototype
             backgroundCollider.size = background.sprite.bounds.size;
             background.gameObject.AddComponent<PrototypeClickTarget>().Initialize(() => { });
 
-            var fire = CreateSprite("Round Over Fireplace Fire", "Solivere/ui/round_over/fire_sprite", new Vector3(0f, -5.72f, -0.88f), 312, 1f, 120f);
+            var fire = CreateSprite("Round Over Fireplace Fire", "SolitaireSummit/ui/round_over/fire_sprite", new Vector3(0f, -5.72f, -0.88f), 312, 1f, 120f);
             fire.transform.SetParent(_resultsFireGroup);
             SetSpriteWorldSize(fire, 2.24f, 2.43f);
             fire.gameObject.AddComponent<FireplaceFireAnimator>();
 
-            var overlay = CreateSprite("Round Over Overlay Art", "Solivere/ui/round_over/overlay", new Vector3(0f, ResultsOverlayCenterY, -0.92f), 320, 1f, 120f);
+            var overlay = CreateSprite("Round Over Overlay Art", "SolitaireSummit/ui/round_over/overlay", new Vector3(0f, ResultsOverlayCenterY, -0.92f), 320, 1f, 120f);
             overlay.transform.SetParent(_resultsPanelRoot);
             SetSpriteWorldSize(overlay, worldWidth * ResultsOverlayWidthScale, PrototypeVisualMetrics.PortraitWorldHeight * ResultsOverlayHeightScale);
 
@@ -1776,16 +1776,16 @@ namespace Solivere.UnityView.Prototype
 
         private void LoadSettings()
         {
-            _musicEnabled = PlayerPrefs.GetInt("Solivere.Settings.Music", 1) != 0;
-            _soundEnabled = PlayerPrefs.GetInt("Solivere.Settings.Sound", 1) != 0;
-            _vibrationsEnabled = PlayerPrefs.GetInt("Solivere.Settings.Vibrations", 1) != 0;
+            _musicEnabled = PlayerPrefs.GetInt("SolitaireSummit.Settings.Music", 1) != 0;
+            _soundEnabled = PlayerPrefs.GetInt("SolitaireSummit.Settings.Sound", 1) != 0;
+            _vibrationsEnabled = PlayerPrefs.GetInt("SolitaireSummit.Settings.Vibrations", 1) != 0;
         }
 
         private void SaveSettings()
         {
-            PlayerPrefs.SetInt("Solivere.Settings.Music", _musicEnabled ? 1 : 0);
-            PlayerPrefs.SetInt("Solivere.Settings.Sound", _soundEnabled ? 1 : 0);
-            PlayerPrefs.SetInt("Solivere.Settings.Vibrations", _vibrationsEnabled ? 1 : 0);
+            PlayerPrefs.SetInt("SolitaireSummit.Settings.Music", _musicEnabled ? 1 : 0);
+            PlayerPrefs.SetInt("SolitaireSummit.Settings.Sound", _soundEnabled ? 1 : 0);
+            PlayerPrefs.SetInt("SolitaireSummit.Settings.Vibrations", _vibrationsEnabled ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -1951,7 +1951,7 @@ namespace Solivere.UnityView.Prototype
                     {
                         var recycleTarget = RecycleTargetPosition(recycle);
                         view.gameObject.SetActive(true);
-                        view.SetSprite(PrototypeSpriteFactory.LoadSprite("Solivere/tiles/tile_back", 128f));
+                        view.SetSprite(PrototypeSpriteFactory.LoadSprite("SolitaireSummit/tiles/tile_back", 128f));
                         view.SetHome(recycleTarget, RecycleEndRotation(recycle.OrderIndex));
                         view.SetSortingOrder(GetRecycleStackSortingOrder(recycle));
                         view.SetTemporarySortingOrder(GetRecycleSortingOrder(recycle));
@@ -2352,7 +2352,7 @@ namespace Solivere.UnityView.Prototype
                 return;
             }
 
-            var path = Path.Combine(Application.persistentDataPath, "solivere-test-runs.csv");
+            var path = Path.Combine(Application.persistentDataPath, "solitaire_summit-test-runs.csv");
             var hasFile = File.Exists(path);
             var builder = new StringBuilder();
             if (!hasFile)
@@ -2388,7 +2388,7 @@ namespace Solivere.UnityView.Prototype
             builder.Append(_round.PyramidRemovedCount).Append(',');
             builder.Append(_round.Board.TotalTiles).AppendLine();
             File.AppendAllText(path, builder.ToString());
-            Debug.Log("Appended Solivere test run: " + path);
+            Debug.Log("Appended SolitaireSummit test run: " + path);
         }
 
         private void StartTimerForPlayerMove()
@@ -3763,7 +3763,7 @@ namespace Solivere.UnityView.Prototype
 
         private Sprite SpriteFor(TileInstance tile)
         {
-            return PrototypeSpriteFactory.LoadSprite("Solivere/tile_body/summit_ivory_tile_base", 120f);
+            return PrototypeSpriteFactory.LoadSprite("SolitaireSummit/tile_body/summit_ivory_tile_base", 120f);
         }
 
         private void LoadVectorTileAssets()
@@ -3799,7 +3799,7 @@ namespace Solivere.UnityView.Prototype
 
         private static BakedShapeAsset LoadBakedShapeAsset(string shapeType, TileState state)
         {
-            var summitResourcePath = "Solivere/shape_assets_use/" + shapeType + "_" + SummitShapeAssetStateName(state);
+            var summitResourcePath = "SolitaireSummit/shape_assets_use/" + shapeType + "_" + SummitShapeAssetStateName(state);
             if (Resources.Load<Texture2D>(summitResourcePath) != null)
             {
                 var summitSprite = PrototypeSpriteFactory.LoadSprite(summitResourcePath, 256f);
@@ -3807,7 +3807,7 @@ namespace Solivere.UnityView.Prototype
             }
 
             var stateName = LegacyStateName(state);
-            var vectorSprite = Resources.Load<Sprite>("Solivere/unity_vector_shapes/" + shapeType + "_" + stateName + "_replica");
+            var vectorSprite = Resources.Load<Sprite>("SolitaireSummit/unity_vector_shapes/" + shapeType + "_" + stateName + "_replica");
             if (vectorSprite != null)
             {
                 return new BakedShapeAsset(vectorSprite, null);
@@ -3942,7 +3942,7 @@ namespace Solivere.UnityView.Prototype
             var bakedButtonPath = SummitButtonResourcePath(label);
             var useBakedButton = !string.IsNullOrEmpty(bakedButtonPath);
             backgroundRenderer.sprite = PrototypeSpriteFactory.LoadSprite(
-                useBakedButton ? bakedButtonPath : "Solivere/ui/home_screen/blank_button",
+                useBakedButton ? bakedButtonPath : "SolitaireSummit/ui/home_screen/blank_button",
                 useBakedButton ? 512f : 512f);
             backgroundRenderer.sortingOrder = sortingOrder;
             if (useBakedButton)
@@ -3969,15 +3969,15 @@ namespace Solivere.UnityView.Prototype
         {
             return label switch
             {
-                "PLAY" => "Solivere/ui/generated/buttons/play_button",
-                "END" => "Solivere/ui/generated/buttons/end_button",
-                "SETTINGS" => "Solivere/ui/generated/buttons/settings_button",
-                "UNDO" => "Solivere/ui/generated/buttons/undo_button",
-                "YES" => "Solivere/ui/generated/buttons/yes_button",
-                "NO" => "Solivere/ui/generated/buttons/no_button",
-                "SHOW BREAKDOWN" => "Solivere/ui/generated/buttons/show_breakdown_button",
-                "TRY AGAIN" => "Solivere/ui/generated/buttons/try_again_button",
-                "HOME" => "Solivere/ui/generated/buttons/home_button",
+                "PLAY" => "SolitaireSummit/ui/generated/buttons/play_button",
+                "END" => "SolitaireSummit/ui/generated/buttons/end_button",
+                "SETTINGS" => "SolitaireSummit/ui/generated/buttons/settings_button",
+                "UNDO" => "SolitaireSummit/ui/generated/buttons/undo_button",
+                "YES" => "SolitaireSummit/ui/generated/buttons/yes_button",
+                "NO" => "SolitaireSummit/ui/generated/buttons/no_button",
+                "SHOW BREAKDOWN" => "SolitaireSummit/ui/generated/buttons/show_breakdown_button",
+                "TRY AGAIN" => "SolitaireSummit/ui/generated/buttons/try_again_button",
+                "HOME" => "SolitaireSummit/ui/generated/buttons/home_button",
                 _ => null
             };
         }
@@ -4101,7 +4101,7 @@ namespace Solivere.UnityView.Prototype
 
         private SpriteRenderer CreateLuxuryWell(string name, Vector3 position, int sortingOrder)
         {
-            const string resourcePath = "Solivere/ui/generated/draw_hold_shared_alcove";
+            const string resourcePath = "SolitaireSummit/ui/generated/draw_hold_shared_alcove";
 
             return CreateSprite(
                 name,
@@ -4286,7 +4286,7 @@ namespace Solivere.UnityView.Prototype
                 return _bowlbyFontAsset;
             }
 
-            var font = Resources.Load<Font>("Solivere/fonts/BowlbyOneSC-Regular");
+            var font = Resources.Load<Font>("SolitaireSummit/fonts/BowlbyOneSC-Regular");
             if (font == null)
             {
                 return TMP_Settings.defaultFontAsset;
@@ -4311,7 +4311,7 @@ namespace Solivere.UnityView.Prototype
                          "timer_rundown"
                      })
             {
-                var clip = Resources.Load<AudioClip>("Solivere/audio/" + name);
+                var clip = Resources.Load<AudioClip>("SolitaireSummit/audio/" + name);
                 if (clip != null)
                 {
                     _audio[name] = clip;

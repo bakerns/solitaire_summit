@@ -1,4 +1,4 @@
-namespace Solivere.Core
+namespace SolitaireSummit.Core
 {
     public enum PuzzleDifficultyTier
     {

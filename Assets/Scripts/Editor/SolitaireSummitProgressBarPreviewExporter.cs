@@ -1,11 +1,11 @@
 using System.IO;
-using Solivere.UnityView.Prototype;
+using SolitaireSummit.UnityView.Prototype;
 using UnityEditor;
 using UnityEngine;
 
-namespace Solivere.Editor
+namespace SolitaireSummit.Editor
 {
-    public static class SolivereProgressBarPreviewExporter
+    public static class SolitaireSummitProgressBarPreviewExporter
     {
         private const string OutputPath = "Docs/progress-bar-green-preview.png";
 

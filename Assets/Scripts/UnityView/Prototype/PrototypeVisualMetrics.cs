@@ -1,4 +1,4 @@
-namespace Solivere.UnityView.Prototype
+namespace SolitaireSummit.UnityView.Prototype
 {
     public static class PrototypeVisualMetrics
     {

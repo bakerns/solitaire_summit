@@ -1,8 +1,8 @@
-# Solivere Art Direction
+# SolitaireSummit Art Direction
 
 ## Quality Bar
 
-Solivere should be judged against commercially successful, top App Store mobile games. A UI element that merely works is not enough; it needs to communicate polish, trust, and premium game feel.
+SolitaireSummit should be judged against commercially successful, top App Store mobile games. A UI element that merely works is not enough; it needs to communicate polish, trust, and premium game feel.
 
 ## Current Calibration
 

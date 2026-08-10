@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using Solivere.Core;
-using Solivere.UnityView.Prototype;
+using SolitaireSummit.Core;
+using SolitaireSummit.UnityView.Prototype;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
 
-namespace Solivere.Tests.EditMode
+namespace SolitaireSummit.Tests.EditMode
 {
     public sealed class CoreRulesTests
     {
@@ -16,7 +16,7 @@ namespace Solivere.Tests.EditMode
         [Test]
         public void SummitTileBodyStaysCrispInEditorAndMobileImports()
         {
-            const string path = "Assets/Resources/Solivere/tile_body/summit_ivory_tile_base.png";
+            const string path = "Assets/Resources/SolitaireSummit/tile_body/summit_ivory_tile_base.png";
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
 
@@ -35,7 +35,7 @@ namespace Solivere.Tests.EditMode
         [Test]
         public void UnityVectorShapeAssetsAreAvailable()
         {
-            const string path = "Assets/Resources/Solivere/unity_vector_shapes/diamond_left_replica.svg";
+            const string path = "Assets/Resources/SolitaireSummit/unity_vector_shapes/diamond_left_replica.svg";
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
 

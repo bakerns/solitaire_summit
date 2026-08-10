@@ -1,8 +1,8 @@
 # Lua Codebase Analysis
 
-Source project: `/Users/nicholasbaker/Lua/solivere`
+Source project: `/Users/nicholasbaker/Lua/solitaire_summit`
 
-Unity project: `/Users/nicholasbaker/Solivere`
+Unity project: `/Users/nicholasbaker/SolitaireSummit`
 
 ## Executive Summary
 
@@ -102,7 +102,7 @@ Unity should rebuild these as procedural animation:
 
 ## Recommended Unity Architecture
 
-- `Solivere.Core`
+- `SolitaireSummit.Core`
   - `TileState`, `TileShape`, `TileId`, `TileDef`
   - `BoardLayout`, `BoardSlot`, `CoverMap`
   - `DeckBuilder`, deterministic LCG RNG
@@ -110,22 +110,22 @@ Unity should rebuild these as procedural animation:
   - `Move`, `MoveValidator`, `MoveApplier`
   - `ScoringState`, `ScoringRules`
   - `UndoSnapshot`
-- `Solivere.Data`
+- `SolitaireSummit.Data`
   - puzzle catalog JSON or ScriptableObjects
   - section/rules/scoring config
   - sprite/audio references
-- `Solivere.Presentation`
+- `SolitaireSummit.Presentation`
   - `TileView`
   - `BoardView`
   - `WasteFanView`
   - `HudView`
   - `OverlayView`
   - `ScoreAnimationView`
-- `Solivere.Animation`
+- `SolitaireSummit.Animation`
   - procedural draw/deal/recycle tweens
   - match clear and complete clear effects
   - score pop and final bonus sequences
-- `Solivere.Services`
+- `SolitaireSummit.Services`
   - audio
   - haptics
   - save/progress

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Solivere.UnityView.Prototype
+namespace SolitaireSummit.UnityView.Prototype
 {
     public sealed class FireplaceFireAnimator : MonoBehaviour
     {

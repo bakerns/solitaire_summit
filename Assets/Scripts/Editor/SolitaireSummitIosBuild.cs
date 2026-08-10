@@ -8,29 +8,29 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.iOS.Xcode;
 #endif
 
-namespace Solivere.Editor
+namespace SolitaireSummit.Editor
 {
-    public static class SolivereIosBuild
+    public static class SolitaireSummitIosBuild
     {
-        private const string DefaultBuildPath = "/Users/nicholasbaker/Unity-Solivere-Builds";
-        private const string DefaultBundleIdentifier = "com.nicholasbaker.solivere";
+        private const string DefaultBuildPath = "/Users/nicholasbaker/Unity-SolitaireSummit-Builds";
+        private const string DefaultBundleIdentifier = "com.nicholasbaker.solitaire_summit";
         private const string DefaultTeamId = "AT55TS42Y8";
 
         public static void BuildIosForDevice()
         {
-            var buildPath = Environment.GetEnvironmentVariable("SOLIVERE_IOS_BUILD_PATH");
+            var buildPath = Environment.GetEnvironmentVariable("SOLITAIRE_SUMMIT_IOS_BUILD_PATH");
             if (string.IsNullOrWhiteSpace(buildPath))
             {
                 buildPath = DefaultBuildPath;
             }
 
-            var bundleIdentifier = Environment.GetEnvironmentVariable("SOLIVERE_IOS_BUNDLE_ID");
+            var bundleIdentifier = Environment.GetEnvironmentVariable("SOLITAIRE_SUMMIT_IOS_BUNDLE_ID");
             if (string.IsNullOrWhiteSpace(bundleIdentifier))
             {
                 bundleIdentifier = DefaultBundleIdentifier;
             }
 
-            var teamId = Environment.GetEnvironmentVariable("SOLIVERE_IOS_TEAM_ID");
+            var teamId = Environment.GetEnvironmentVariable("SOLITAIRE_SUMMIT_IOS_TEAM_ID");
             if (string.IsNullOrWhiteSpace(teamId))
             {
                 teamId = DefaultTeamId;
@@ -39,7 +39,7 @@ namespace Solivere.Editor
             Directory.CreateDirectory(buildPath);
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, bundleIdentifier);
-            PlayerSettings.productName = "Solivere";
+            PlayerSettings.productName = "SolitaireSummit";
 
             var scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled)
@@ -51,7 +51,7 @@ namespace Solivere.Editor
                 throw new InvalidOperationException("No enabled scenes found in EditorBuildSettings.");
             }
 
-            var developmentBuild = IsTruthy(Environment.GetEnvironmentVariable("SOLIVERE_IOS_DEVELOPMENT_BUILD"));
+            var developmentBuild = IsTruthy(Environment.GetEnvironmentVariable("SOLITAIRE_SUMMIT_IOS_DEVELOPMENT_BUILD"));
             var options = developmentBuild
                 ? BuildOptions.Development | BuildOptions.AllowDebugging
                 : BuildOptions.None;

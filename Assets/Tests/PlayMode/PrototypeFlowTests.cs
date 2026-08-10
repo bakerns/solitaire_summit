@@ -4,37 +4,37 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
-using Solivere.Core;
-using Solivere.UnityView.Prototype;
+using SolitaireSummit.Core;
+using SolitaireSummit.UnityView.Prototype;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Solivere.Tests.PlayMode
+namespace SolitaireSummit.Tests.PlayMode
 {
     public sealed class PrototypeFlowTests
     {
-        private SoliverePrototypeController _controller;
+        private SolitaireSummitPrototypeController _controller;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            foreach (var controller in Object.FindObjectsByType<SoliverePrototypeController>(FindObjectsInactive.Include))
+            foreach (var controller in Object.FindObjectsByType<SolitaireSummitPrototypeController>(FindObjectsInactive.Include))
             {
                 Object.Destroy(controller.gameObject);
             }
 
-            PlayerPrefs.DeleteKey("Solivere.Settings.Music");
-            PlayerPrefs.DeleteKey("Solivere.Settings.Sound");
-            PlayerPrefs.DeleteKey("Solivere.Settings.Vibrations");
-            var testRunsPath = Path.Combine(Application.persistentDataPath, "solivere-test-runs.csv");
+            PlayerPrefs.DeleteKey("SolitaireSummit.Settings.Music");
+            PlayerPrefs.DeleteKey("SolitaireSummit.Settings.Sound");
+            PlayerPrefs.DeleteKey("SolitaireSummit.Settings.Vibrations");
+            var testRunsPath = Path.Combine(Application.persistentDataPath, "solitaire_summit-test-runs.csv");
             if (File.Exists(testRunsPath))
             {
                 File.Delete(testRunsPath);
             }
 
             var root = new GameObject("Prototype Flow Test Root");
-            _controller = root.AddComponent<SoliverePrototypeController>();
+            _controller = root.AddComponent<SolitaireSummitPrototypeController>();
             yield return null;
         }
 
@@ -68,7 +68,7 @@ namespace Solivere.Tests.PlayMode
         [UnityTest]
         public IEnumerator HomeTestStartsAnalyzedSeedAndLogsResult()
         {
-            var testRunsPath = Path.Combine(Application.persistentDataPath, "solivere-test-runs.csv");
+            var testRunsPath = Path.Combine(Application.persistentDataPath, "solitaire_summit-test-runs.csv");
             var homeTimerY = GetTimerText().transform.position.y;
 
             Assert.IsTrue(IsActive("Home Overlay"));
@@ -161,7 +161,7 @@ namespace Solivere.Tests.PlayMode
             Click("Sound Setting");
             yield return null;
 
-            Assert.AreEqual(0, PlayerPrefs.GetInt("Solivere.Settings.Sound", 1));
+            Assert.AreEqual(0, PlayerPrefs.GetInt("SolitaireSummit.Settings.Sound", 1));
 
             Click("Settings Close Button");
             yield return null;
@@ -484,7 +484,7 @@ namespace Solivere.Tests.PlayMode
                 CollectionAssert.IsEmpty(round.WastePile);
                 Assert.AreEqual(wasteCount, round.StockPile.Count);
                 Assert.AreEqual(wasteCount, wasteTiles.Count);
-                var tileBack = PrototypeSpriteFactory.LoadSprite("Solivere/tiles/tile_back", 128f);
+                var tileBack = PrototypeSpriteFactory.LoadSprite("SolitaireSummit/tiles/tile_back", 128f);
                 foreach (var tileId in wasteTiles)
                 {
                     Assert.IsTrue(GetView(tileId).gameObject.activeSelf, "Recycled tile " + tileId + " should slide into the draw pile.");
@@ -999,7 +999,7 @@ namespace Solivere.Tests.PlayMode
 
         private int GetProgressScore()
         {
-            var method = typeof(SoliverePrototypeController).GetMethod("GetProgressScore", BindingFlags.Instance | BindingFlags.NonPublic);
+            var method = typeof(SolitaireSummitPrototypeController).GetMethod("GetProgressScore", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(method, "Missing GetProgressScore.");
             return (int)method.Invoke(_controller, null);
         }
@@ -1235,7 +1235,7 @@ namespace Solivere.Tests.PlayMode
 
         private T GetField<T>(string name)
         {
-            var field = typeof(SoliverePrototypeController).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            var field = typeof(SolitaireSummitPrototypeController).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(field, "Missing field " + name + ".");
             return (T)field.GetValue(_controller);
         }

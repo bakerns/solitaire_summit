@@ -1,29 +1,29 @@
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
-using Solivere.UnityView.Prototype;
+using SolitaireSummit.UnityView.Prototype;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Solivere.Tests.PlayMode
+namespace SolitaireSummit.Tests.PlayMode
 {
     public sealed class VisualQaCaptureTests
     {
         private const int CaptureWidth = 430;
         private const int CaptureHeight = 932;
-        private SoliverePrototypeController _controller;
+        private SolitaireSummitPrototypeController _controller;
         private string _captureDirectory;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            foreach (var controller in Object.FindObjectsByType<SoliverePrototypeController>(FindObjectsInactive.Include))
+            foreach (var controller in Object.FindObjectsByType<SolitaireSummitPrototypeController>(FindObjectsInactive.Include))
             {
                 Object.Destroy(controller.gameObject);
             }
 
             var root = new GameObject("Visual QA Prototype Root");
-            _controller = root.AddComponent<SoliverePrototypeController>();
+            _controller = root.AddComponent<SolitaireSummitPrototypeController>();
 
             var projectRoot = Directory.GetParent(Application.dataPath).FullName;
             _captureDirectory = Path.Combine(projectRoot, "Docs", "VisualQA");

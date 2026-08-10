@@ -2,7 +2,7 @@
 
 ## Product Direction
 
-Solivere is a portrait-mobile skill game with timed rounds. The moment-to-moment gameplay should feel close to Puzzle Pyramid: fast visual scanning, matching exposed tile halves, draw-pile pressure, streak scoring, recycle penalties, and time-bonus optimization.
+SolitaireSummit is a portrait-mobile skill game with timed rounds. The moment-to-moment gameplay should feel close to Puzzle Pyramid: fast visual scanning, matching exposed tile halves, draw-pile pressure, streak scoring, recycle penalties, and time-bonus optimization.
 
 The long-term app flow should support a level-based progression map similar in structure to Candy Crush or Royal Match, but not in visual style. The level flow is a progression reference only, not an art direction reference.
 

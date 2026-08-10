@@ -6,8 +6,8 @@ Product direction: portrait-mobile timed skill-game rounds with Standard mode fi
 
 ## Project Shape
 
-- This Unity project lives at `/Users/nicholasbaker/Solivere`.
-- The original Solar2D/Corona Lua project lives at `/Users/nicholasbaker/Lua/solivere`.
+- This Unity project lives at `/Users/nicholasbaker/SolitaireSummit`.
+- The original Solar2D/Corona Lua project lives at `/Users/nicholasbaker/Lua/solitaire_summit`.
 - Keep legacy Lua reference code under `LegacyLua/`.
 - Keep pure game rules under `Assets/Scripts/Core/`.
 - Keep Unity-facing scripts under `Assets/Scripts/UnityView/`.
@@ -38,7 +38,7 @@ Product direction: portrait-mobile timed skill-game rounds with Standard mode fi
 
 ## Migration Notes
 
-- Treat `/Users/nicholasbaker/Lua/solivere` as the behavior reference unless the user says a rule should change.
+- Treat `/Users/nicholasbaker/Lua/solitaire_summit` as the behavior reference unless the user says a rule should change.
 - Treat current PNG assets as references for sharper regenerated 2D art, not necessarily final assets.
 - Prefer procedural Unity animation over exported frame sequences.
 - When porting Lua, first identify data structures, board coordinates, tile identity, match predicates, and win/loss conditions.

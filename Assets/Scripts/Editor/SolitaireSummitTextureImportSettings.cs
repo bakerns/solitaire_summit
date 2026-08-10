@@ -1,13 +1,13 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace Solivere.EditorTools
+namespace SolitaireSummit.EditorTools
 {
-    public sealed class SolivereTextureImportSettings : AssetPostprocessor
+    public sealed class SolitaireSummitTextureImportSettings : AssetPostprocessor
     {
-        private const string ResourcePrefix = "Assets/Resources/Solivere/";
-        private const string TilePrefix = "Assets/Resources/Solivere/tiles/";
-        private const string TileBodyPrefix = "Assets/Resources/Solivere/tile_body/";
+        private const string ResourcePrefix = "Assets/Resources/SolitaireSummit/";
+        private const string TilePrefix = "Assets/Resources/SolitaireSummit/tiles/";
+        private const string TileBodyPrefix = "Assets/Resources/SolitaireSummit/tile_body/";
         private const int DefaultMaxTextureSize = 2048;
         private const int TileMaxTextureSize = 4096;
 

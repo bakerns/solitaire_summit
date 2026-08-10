@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Solivere.Core
+namespace SolitaireSummit.Core
 {
     public static class PuzzleDifficultyEvaluator
     {

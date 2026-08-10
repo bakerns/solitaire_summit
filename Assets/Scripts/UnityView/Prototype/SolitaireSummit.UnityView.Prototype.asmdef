@@ -1,7 +1,11 @@
 {
-  "name": "Solivere.Core",
-  "rootNamespace": "Solivere.Core",
-  "references": [],
+  "name": "SolitaireSummit.UnityView.Prototype",
+  "rootNamespace": "SolitaireSummit.UnityView.Prototype",
+  "references": [
+    "SolitaireSummit.Core",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

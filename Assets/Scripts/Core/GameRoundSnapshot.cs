@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Solivere.Core
+namespace SolitaireSummit.Core
 {
     public sealed class GameRoundSnapshot
     {

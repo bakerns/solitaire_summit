@@ -1,9 +1,9 @@
 {
-  "name": "Solivere.PlayModeTests",
-  "rootNamespace": "Solivere.Tests.PlayMode",
+  "name": "SolitaireSummit.PlayModeTests",
+  "rootNamespace": "SolitaireSummit.Tests.PlayMode",
   "references": [
-    "Solivere.Core",
-    "Solivere.UnityView.Prototype",
+    "SolitaireSummit.Core",
+    "SolitaireSummit.UnityView.Prototype",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [],
