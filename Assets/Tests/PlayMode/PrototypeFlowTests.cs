@@ -82,6 +82,8 @@ namespace SolitaireSummit.Tests.PlayMode
             Assert.IsNotNull(FindTransform("Campaign Level Map Path"));
             Assert.IsNotNull(FindTransform("Campaign Level Map Nodes"));
             Assert.IsNotNull(FindTransform("World 1 Ground Sheet 1"));
+            Assert.GreaterOrEqual(CollectWorld1GroundPlates().Count, 3);
+            AssertWorld1GroundCoversViewport();
 
             Click("Campaign Level 1");
             yield return null;
@@ -107,6 +109,23 @@ namespace SolitaireSummit.Tests.PlayMode
             Assert.IsNotNull(TryFindTransform("Campaign Level 100"));
             Assert.IsNull(TryFindTransform("Campaign Level 101"));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator World1GroundSheetRepeatsWhileScrollingToHigherLevels()
+        {
+            AssertWorld1GroundCoversViewport();
+
+            var minScroll = GetField<float>("_levelMapMinScrollY");
+            Assert.Less(minScroll, -10f);
+            InvokePrivate("SetLevelMapScroll", minScroll);
+            yield return null;
+            AssertWorld1GroundCoversViewport();
+            Assert.IsNotNull(TryFindTransform("Campaign Level 100"));
+
+            InvokePrivate("SetLevelMapScroll", 0f);
+            yield return null;
+            AssertWorld1GroundCoversViewport();
         }
 
         [UnityTest]
@@ -1296,6 +1315,54 @@ namespace SolitaireSummit.Tests.PlayMode
             var method = typeof(SolitaireSummitPrototypeController).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(method, "Missing method " + name + ".");
             method.Invoke(_controller, args);
+        }
+
+        private void AssertWorld1GroundCoversViewport()
+        {
+            var plates = CollectWorld1GroundPlates();
+            Assert.GreaterOrEqual(plates.Count, 3, "World 1 needs repeating ground plates.");
+
+            var viewportTop = GetField<float>("_levelMapViewportTopY");
+            var viewportBottom = GetField<float>("_levelMapViewportBottomY");
+            var lowest = float.PositiveInfinity;
+            var highest = float.NegativeInfinity;
+            SpriteRenderer previous = null;
+            foreach (var plate in plates.OrderBy(item => item.transform.position.y))
+            {
+                var bounds = plate.bounds;
+                lowest = Mathf.Min(lowest, bounds.min.y);
+                highest = Mathf.Max(highest, bounds.max.y);
+                if (previous != null)
+                {
+                    Assert.LessOrEqual(bounds.min.y, previous.bounds.max.y + 0.05f);
+                }
+
+                previous = plate;
+            }
+
+            Assert.LessOrEqual(lowest, viewportBottom + 0.05f);
+            Assert.GreaterOrEqual(highest, viewportTop - 0.05f);
+        }
+
+        private static List<SpriteRenderer> CollectWorld1GroundPlates()
+        {
+            const string prefix = "World 1 Ground Sheet ";
+            var plates = new List<SpriteRenderer>();
+            foreach (var transform in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!transform.name.StartsWith(prefix, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var renderer = transform.GetComponent<SpriteRenderer>();
+                if (renderer != null)
+                {
+                    plates.Add(renderer);
+                }
+            }
+
+            return plates;
         }
 
         private static HashSet<int> CollectCampaignLevelIds()

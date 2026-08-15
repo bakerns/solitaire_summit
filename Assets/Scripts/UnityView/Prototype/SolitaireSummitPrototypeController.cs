@@ -53,6 +53,7 @@ namespace SolitaireSummit.UnityView.Prototype
         private readonly Collider2D[] _pointerHitBuffer = new Collider2D[64];
         private readonly Queue<TextMeshPro> _scorePopupPool = new Queue<TextMeshPro>();
         private readonly List<LevelMapButton> _levelMapButtons = new List<LevelMapButton>();
+        private readonly List<SpriteRenderer> _levelMapGroundPlates = new List<SpriteRenderer>();
 
         private Camera _camera;
         private LevelDefinition _level;
@@ -180,6 +181,8 @@ namespace SolitaireSummit.UnityView.Prototype
         private float _levelMapViewportBottomY;
         private float _levelMapViewportHalfWidth;
         private float _levelMapWorldWidth;
+        private float _levelMapGroundSheetHeight;
+        private float[] _levelMapGroundPlateCenters = Array.Empty<float>();
         private bool _levelMapDragging;
         private bool _levelMapSuppressNextClick;
         private Vector3 _levelMapLastPointerWorld;
@@ -1213,9 +1216,9 @@ namespace SolitaireSummit.UnityView.Prototype
 
             var lastIndex = world.LevelCount - 1;
             var topNodeY = startY + lastIndex * pitchY;
-            var groundExtent = CreateWorldGroundSheets(world, worldWidth, startY - 1.15f, topNodeY + 1.15f);
-            var contentTop = Mathf.Max(topNodeY, groundExtent.y);
-            var contentBottom = Mathf.Min(startY, groundExtent.x);
+            CreateRepeatingWorldGround(world, worldWidth);
+            var contentTop = topNodeY + 1.15f;
+            var contentBottom = startY - 1.15f;
             _levelMapMaxScrollY = Mathf.Max(0f, _levelMapViewportBottomY + 0.85f - contentBottom);
             _levelMapMinScrollY = Mathf.Min(0f, _levelMapViewportTopY - 0.65f - contentTop);
             SetLevelMapScroll(0f);
@@ -1243,6 +1246,7 @@ namespace SolitaireSummit.UnityView.Prototype
         private void RebuildLevelMapLayers()
         {
             _levelMapButtons.Clear();
+            _levelMapGroundPlates.Clear();
             if (_levelMapScrollRoot != null)
             {
                 Destroy(_levelMapScrollRoot.gameObject);
@@ -1265,32 +1269,56 @@ namespace SolitaireSummit.UnityView.Prototype
             _levelMapNodesRoot.localPosition = Vector3.zero;
         }
 
-        private Vector2 CreateWorldGroundSheets(CampaignWorld world, float worldWidth, float coverageBottom, float coverageTop)
+        private void CreateRepeatingWorldGround(CampaignWorld world, float worldWidth)
         {
             var sprite = PrototypeSpriteFactory.LoadSprite(world.GroundSheetResource, 120f);
-            var aspect = sprite.bounds.size.y / Mathf.Max(sprite.bounds.size.x, 0.001f);
-            var sheetHeight = worldWidth * Mathf.Max(aspect, 0.5f);
-            var coverageHeight = Mathf.Max(0.01f, coverageTop - coverageBottom);
-            var copies = Mathf.Max(1, Mathf.CeilToInt(coverageHeight / Mathf.Max(sheetHeight, 0.01f)));
+            _levelMapGroundSheetHeight = LevelMapGroundRepeat.SheetWorldHeight(
+                worldWidth,
+                sprite.bounds.size.x,
+                sprite.bounds.size.y);
+            var viewportHeight = Mathf.Max(0.01f, _levelMapViewportTopY - _levelMapViewportBottomY);
+            var plateCount = LevelMapGroundRepeat.RepeatingPlateCount(viewportHeight, _levelMapGroundSheetHeight);
+            _levelMapGroundPlateCenters = new float[plateCount];
 
-            for (var i = 0; i < copies; i++)
+            for (var i = 0; i < plateCount; i++)
             {
-                var y = coverageBottom + sheetHeight * 0.5f + i * sheetHeight;
                 var plate = CreateSprite(
                     "World " + (world.WorldIndex + 1) + " Ground Sheet " + (i + 1),
                     world.GroundSheetResource,
-                    new Vector3(0f, y, 0.35f),
+                    Vector3.zero,
                     305,
                     1f,
                     120f);
-                plate.transform.SetParent(_levelMapGroundRoot, true);
-                SetSpriteWorldSize(plate, worldWidth, sheetHeight);
-                plate.transform.localPosition = new Vector3(0f, y, 0.35f);
+                plate.transform.SetParent(_levelMapGroundRoot, false);
+                SetSpriteWorldSize(plate, worldWidth, _levelMapGroundSheetHeight);
+                _levelMapGroundPlates.Add(plate);
             }
 
-            var bottom = coverageBottom + sheetHeight * 0.5f - sheetHeight * 0.5f;
-            var top = coverageBottom + sheetHeight * 0.5f + (copies - 1) * sheetHeight + sheetHeight * 0.5f;
-            return new Vector2(bottom, top);
+            RefreshLevelMapGroundRepeat();
+        }
+
+        private void RefreshLevelMapGroundRepeat()
+        {
+            if (_levelMapGroundPlates.Count == 0 || _levelMapGroundPlateCenters.Length == 0)
+            {
+                return;
+            }
+
+            var visibleBottom = _levelMapViewportBottomY - _levelMapScrollY;
+            LevelMapGroundRepeat.FillPlateCenters(
+                visibleBottom,
+                _levelMapGroundSheetHeight,
+                _levelMapGroundPlateCenters);
+            for (var i = 0; i < _levelMapGroundPlates.Count && i < _levelMapGroundPlateCenters.Length; i++)
+            {
+                var plate = _levelMapGroundPlates[i];
+                if (plate == null)
+                {
+                    continue;
+                }
+
+                plate.transform.localPosition = new Vector3(0f, _levelMapGroundPlateCenters[i], 0.35f + i * 0.001f);
+            }
         }
 
         private void CreateCampaignLevelButton(int levelId, Vector3 position, Vector2 size)
@@ -1404,6 +1432,7 @@ namespace SolitaireSummit.UnityView.Prototype
             if (_levelMapScrollRoot != null)
             {
                 _levelMapScrollRoot.localPosition = new Vector3(0f, _levelMapScrollY, 0f);
+                RefreshLevelMapGroundRepeat();
                 RefreshLevelMapNodeVisibility();
             }
         }
