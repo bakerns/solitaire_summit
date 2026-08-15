@@ -15,7 +15,7 @@ namespace SolitaireSummit.EditorTools
             EditorApplication.delayCall += SyncWorld1GroundSheetIfNeeded;
         }
 
-        [MenuItem("Solitaire Summit/Import World 1 Ground Sheet")]
+        [MenuItem("SolitaireSummit/Import World 1 Ground Sheet")]
         public static void ImportWorld1GroundSheetMenu()
         {
             if (!SyncWorld1GroundSheetIfNeeded())
