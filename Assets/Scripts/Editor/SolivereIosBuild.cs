@@ -10,7 +10,7 @@ using UnityEditor.iOS.Xcode;
 
 namespace SolitaireSummit.Editor
 {
-    public static class SolitaireSummitIosBuild
+    public static class SolivereIosBuild
     {
         private const string DefaultBuildPath = "/Users/nicholasbaker/Unity-SolitaireSummit-Builds";
         private const string DefaultBundleIdentifier = "com.nicholasbaker.solitaire_summit";
@@ -39,7 +39,7 @@ namespace SolitaireSummit.Editor
             Directory.CreateDirectory(buildPath);
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, bundleIdentifier);
-            PlayerSettings.productName = "SolitaireSummit";
+            PlayerSettings.productName = "Solivere";
 
             var scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled)

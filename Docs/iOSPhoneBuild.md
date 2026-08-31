@@ -13,7 +13,7 @@ Defaults:
 - Bundle identifier: `com.nicholasbaker.solitaire_summit`
 - Apple team id: `AT55TS42Y8`
 
-Unity must not already have the SolitaireSummit project open, because batch mode cannot open the same Unity project twice.
+Unity must not already have the Solivere project open, because batch mode cannot open the same Unity project twice.
 
 Optional overrides:
 
