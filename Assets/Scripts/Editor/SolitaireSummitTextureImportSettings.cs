@@ -8,8 +8,10 @@ namespace SolitaireSummit.EditorTools
         private const string ResourcePrefix = "Assets/Resources/SolitaireSummit/";
         private const string TilePrefix = "Assets/Resources/SolitaireSummit/tiles/";
         private const string TileBodyPrefix = "Assets/Resources/SolitaireSummit/tile_body/";
+        private const string LevelMapPrefix = "Assets/Resources/SolitaireSummit/ui/level_map/";
         private const int DefaultMaxTextureSize = 2048;
         private const int TileMaxTextureSize = 4096;
+        private const int LevelMapMaxTextureSize = 4096;
 
         private void OnPreprocessTexture()
         {
@@ -27,7 +29,9 @@ namespace SolitaireSummit.EditorTools
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.filterMode = FilterMode.Bilinear;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.maxTextureSize = IsTileAsset(assetPath) ? TileMaxTextureSize : DefaultMaxTextureSize;
+            importer.maxTextureSize = IsTileAsset(assetPath)
+                ? TileMaxTextureSize
+                : (IsLevelMapAsset(assetPath) ? LevelMapMaxTextureSize : DefaultMaxTextureSize);
             if (assetPath.StartsWith(TileBodyPrefix))
             {
                 importer.spriteImportMode = SpriteImportMode.Single;
@@ -35,22 +39,22 @@ namespace SolitaireSummit.EditorTools
                 importer.spritePivot = new Vector2(0.5f, 0.5f);
             }
 
-            if (IsTileAsset(assetPath))
+            if (IsTileAsset(assetPath) || IsLevelMapAsset(assetPath))
             {
-                ApplyTilePlatformSettings(importer, "DefaultTexturePlatform");
-                ApplyTilePlatformSettings(importer, "Standalone");
-                ApplyTilePlatformSettings(importer, "WebGL");
-                ApplyTilePlatformSettings(importer, "iPhone");
-                ApplyTilePlatformSettings(importer, "Android");
+                ApplyLargeTexturePlatformSettings(importer, "DefaultTexturePlatform", IsTileAsset(assetPath) ? TileMaxTextureSize : LevelMapMaxTextureSize);
+                ApplyLargeTexturePlatformSettings(importer, "Standalone", IsTileAsset(assetPath) ? TileMaxTextureSize : LevelMapMaxTextureSize);
+                ApplyLargeTexturePlatformSettings(importer, "WebGL", IsTileAsset(assetPath) ? TileMaxTextureSize : LevelMapMaxTextureSize);
+                ApplyLargeTexturePlatformSettings(importer, "iPhone", IsTileAsset(assetPath) ? TileMaxTextureSize : LevelMapMaxTextureSize);
+                ApplyLargeTexturePlatformSettings(importer, "Android", IsTileAsset(assetPath) ? TileMaxTextureSize : LevelMapMaxTextureSize);
             }
         }
 
-        private static void ApplyTilePlatformSettings(TextureImporter importer, string buildTarget)
+        private static void ApplyLargeTexturePlatformSettings(TextureImporter importer, string buildTarget, int maxTextureSize)
         {
             var settings = importer.GetPlatformTextureSettings(buildTarget);
             settings.name = buildTarget;
             settings.overridden = buildTarget != "DefaultTexturePlatform";
-            settings.maxTextureSize = TileMaxTextureSize;
+            settings.maxTextureSize = maxTextureSize;
             settings.format = TextureImporterFormat.RGBA32;
             settings.textureCompression = TextureImporterCompression.Uncompressed;
             settings.compressionQuality = 100;
@@ -61,6 +65,11 @@ namespace SolitaireSummit.EditorTools
         {
             return path.StartsWith(TilePrefix) ||
                    path.StartsWith(TileBodyPrefix);
+        }
+
+        private static bool IsLevelMapAsset(string path)
+        {
+            return path.StartsWith(LevelMapPrefix);
         }
     }
 }

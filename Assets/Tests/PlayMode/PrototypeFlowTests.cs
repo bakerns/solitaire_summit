@@ -27,6 +27,7 @@ namespace SolitaireSummit.Tests.PlayMode
             PlayerPrefs.DeleteKey("SolitaireSummit.Settings.Music");
             PlayerPrefs.DeleteKey("SolitaireSummit.Settings.Sound");
             PlayerPrefs.DeleteKey("SolitaireSummit.Settings.Vibrations");
+            PlayerPrefs.DeleteKey("SolitaireSummit.Campaign.HighestUnlocked");
             var testRunsPath = Path.Combine(Application.persistentDataPath, "solitaire_summit-test-runs.csv");
             if (File.Exists(testRunsPath))
             {
@@ -56,13 +57,75 @@ namespace SolitaireSummit.Tests.PlayMode
             Assert.IsFalse(IsActive("Results Overlay"));
             Assert.IsNull(GetRound());
 
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
 
             Assert.IsFalse(IsActive("Home Overlay"));
             Assert.IsNotNull(GetRound());
             Assert.AreEqual("4:00", GetTimerText().text);
             Assert.IsFalse(GetTimerRunning());
+        }
+
+        [UnityTest]
+        public IEnumerator World1LevelMapShowsOneHundredNodesAndGroundSheets()
+        {
+            Assert.IsTrue(IsActive("Home Overlay"));
+            Assert.AreEqual("WORLD 1 - BASE CAMP", GetField<TextMeshPro>("_levelMapTitleText").text);
+            Assert.AreEqual("1/100 LEVELS UNLOCKED", GetField<TextMeshPro>("_levelMapSelectionText").text);
+
+            var levelIds = CollectCampaignLevelIds();
+            Assert.AreEqual(100, levelIds.Count);
+            Assert.IsTrue(levelIds.Contains(1));
+            Assert.IsTrue(levelIds.Contains(100));
+            Assert.IsFalse(levelIds.Contains(101));
+            Assert.IsNotNull(FindTransform("Campaign Level Map Ground"));
+            Assert.IsNotNull(FindTransform("Campaign Level Map Path"));
+            Assert.IsNotNull(FindTransform("Campaign Level Map Nodes"));
+            Assert.IsNotNull(FindTransform("World 1 Ground Sheet 1"));
+            Assert.GreaterOrEqual(CollectWorld1GroundPlates().Count, 3);
+            AssertWorld1GroundCoversViewport();
+
+            Click("Campaign Level 1");
+            yield return null;
+
+            Assert.IsFalse(IsActive("Home Overlay"));
+            Assert.IsNotNull(GetRound());
+            Assert.AreEqual(1, GetField<LevelDefinition>("_level").Id);
+        }
+
+        [UnityTest]
+        public IEnumerator World1LevelMapClampsSelectionAboveOneHundred()
+        {
+            PlayerPrefs.SetInt("SolitaireSummit.Campaign.HighestUnlocked", 150);
+            SetField("_selectedCampaignLevelId", 150);
+            InvokePrivate("LoadCampaignProgress");
+            InvokePrivate("RefreshLevelMapState");
+            InvokePrivate("CenterLevelMapOnLevel", 150);
+
+            Assert.AreEqual(0, GetField<int>("_visibleWorldIndex"));
+            Assert.AreEqual(150, GetField<int>("_highestUnlockedCampaignLevel"));
+            Assert.AreEqual("WORLD 1 - BASE CAMP", GetField<TextMeshPro>("_levelMapTitleText").text);
+            Assert.AreEqual("100/100 LEVELS UNLOCKED", GetField<TextMeshPro>("_levelMapSelectionText").text);
+            Assert.IsNotNull(TryFindTransform("Campaign Level 100"));
+            Assert.IsNull(TryFindTransform("Campaign Level 101"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator World1GroundSheetRepeatsWhileScrollingToHigherLevels()
+        {
+            AssertWorld1GroundCoversViewport();
+
+            var minScroll = GetField<float>("_levelMapMinScrollY");
+            Assert.Less(minScroll, -10f);
+            InvokePrivate("SetLevelMapScroll", minScroll);
+            yield return null;
+            AssertWorld1GroundCoversViewport();
+            Assert.IsNotNull(TryFindTransform("Campaign Level 100"));
+
+            InvokePrivate("SetLevelMapScroll", 0f);
+            yield return null;
+            AssertWorld1GroundCoversViewport();
         }
 
         [UnityTest]
@@ -119,7 +182,7 @@ namespace SolitaireSummit.Tests.PlayMode
 
             Assert.AreEqual(homeTimerY, GetTimerText().transform.position.y, 0.02f);
 
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
 
             Assert.AreEqual(homeTimerY, GetTimerText().transform.position.y, 0.02f);
@@ -129,7 +192,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator TimerWaitsAtFullTimeUntilFirstMove()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return new WaitForSeconds(0.85f);
 
             Assert.AreEqual("4:00", GetTimerText().text);
@@ -146,7 +209,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator SettingsDoesNotResetRoundAndPausesTimer()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             var round = GetRound();
             var before = GetRemainingSeconds();
@@ -173,7 +236,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator RenderedLayoutKeepsZonesSeparatedAndDebugOverlayToggleable()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return new WaitForSeconds(0.85f);
 
             var debugZones = FindTransform("Debug Layout Zones");
@@ -229,7 +292,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator PerformanceHudIsHiddenAndToggleableForDeviceDiagnostics()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
 
             var hud = FindTransform("Performance HUD");
@@ -261,7 +324,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator PyramidCoveringRowsRenderAboveCoveredRowsDuringDealAndPlay()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
 
             AssertPyramidCoveringTilesRenderAboveCoveredTiles();
@@ -276,7 +339,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator EndNoKeepsRoundAliveAndTimerRunning()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return new WaitForSeconds(0.85f);
             var round = GetRound();
 
@@ -304,7 +367,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator EndYesShowsResultsAndBreakdownCanExpand()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
 
             Click("End Button");
@@ -333,7 +396,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator ResultsHomeReturnsToMenuAndTryAgainStartsFreshRound()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             var firstRound = GetRound();
 
@@ -347,7 +410,7 @@ namespace SolitaireSummit.Tests.PlayMode
             Assert.IsTrue(IsActive("Home Overlay"));
             Assert.IsNull(GetRound());
 
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             Click("End Button");
             yield return null;
@@ -365,7 +428,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator DrawButtonMovesTilesToWasteAndUndoRestoresDrawState()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             var round = GetRound();
             var stockBefore = round.StockPile.Count;
@@ -507,7 +570,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator HoldButtonStoresSelectedTileAndUndoRestoresIt()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             var round = GetRound();
             var tile = FirstHoldableTile(round);
@@ -531,7 +594,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator TileTapClearOrMatchUpdatesScoreAndUndoRestoresIt()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             var round = GetRound();
             var move = FindAvailableMove(round);
@@ -904,7 +967,7 @@ namespace SolitaireSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator RedrawPenaltyAppearsNegativeInExpandedBreakdown()
         {
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return null;
             var round = GetRound();
             var move = FindAvailableMove(round);
@@ -1238,6 +1301,102 @@ namespace SolitaireSummit.Tests.PlayMode
             var field = typeof(SolitaireSummitPrototypeController).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(field, "Missing field " + name + ".");
             return (T)field.GetValue(_controller);
+        }
+
+        private void SetField(string name, object value)
+        {
+            var field = typeof(SolitaireSummitPrototypeController).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "Missing field " + name + ".");
+            field.SetValue(_controller, value);
+        }
+
+        private void InvokePrivate(string name, params object[] args)
+        {
+            var method = typeof(SolitaireSummitPrototypeController).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method, "Missing method " + name + ".");
+            method.Invoke(_controller, args);
+        }
+
+        private void AssertWorld1GroundCoversViewport()
+        {
+            var plates = CollectWorld1GroundPlates();
+            Assert.GreaterOrEqual(plates.Count, 3, "World 1 needs repeating ground plates.");
+
+            var viewportTop = GetField<float>("_levelMapViewportTopY");
+            var viewportBottom = GetField<float>("_levelMapViewportBottomY");
+            var lowest = float.PositiveInfinity;
+            var highest = float.NegativeInfinity;
+            SpriteRenderer previous = null;
+            foreach (var plate in plates.OrderBy(item => item.transform.position.y))
+            {
+                var bounds = plate.bounds;
+                lowest = Mathf.Min(lowest, bounds.min.y);
+                highest = Mathf.Max(highest, bounds.max.y);
+                if (previous != null)
+                {
+                    Assert.LessOrEqual(bounds.min.y, previous.bounds.max.y + 0.05f);
+                }
+
+                previous = plate;
+            }
+
+            Assert.LessOrEqual(lowest, viewportBottom + 0.05f);
+            Assert.GreaterOrEqual(highest, viewportTop - 0.05f);
+        }
+
+        private static List<SpriteRenderer> CollectWorld1GroundPlates()
+        {
+            const string prefix = "World 1 Ground Sheet ";
+            var plates = new List<SpriteRenderer>();
+            foreach (var transform in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!transform.name.StartsWith(prefix, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var renderer = transform.GetComponent<SpriteRenderer>();
+                if (renderer != null)
+                {
+                    plates.Add(renderer);
+                }
+            }
+
+            return plates;
+        }
+
+        private static HashSet<int> CollectCampaignLevelIds()
+        {
+            const string prefix = "Campaign Level ";
+            var levelIds = new HashSet<int>();
+            foreach (var transform in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!transform.name.StartsWith(prefix, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int levelId;
+                if (int.TryParse(transform.name.Substring(prefix.Length), out levelId))
+                {
+                    levelIds.Add(levelId);
+                }
+            }
+
+            return levelIds;
+        }
+
+        private static Transform TryFindTransform(string objectName)
+        {
+            foreach (var transform in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (transform.name == objectName)
+                {
+                    return transform;
+                }
+            }
+
+            return null;
         }
 
         private readonly struct AvailableMove

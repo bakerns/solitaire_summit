@@ -700,6 +700,107 @@ namespace SolitaireSummit.Tests.EditMode
             }
         }
 
+        [Test]
+        public void ProductionWorldIsWorld1BaseCampWithOneHundredLevels()
+        {
+            var world = SummitLevelCatalog.GetProductionWorld();
+
+            Assert.AreEqual(0, world.WorldIndex);
+            Assert.AreEqual(1, world.FirstLevelId);
+            Assert.AreEqual(100, world.LastLevelId);
+            Assert.AreEqual(100, world.LevelCount);
+            Assert.AreEqual("Base Camp", world.Name);
+            Assert.AreEqual("SolitaireSummit/ui/level_map/worlds/ground_sheet_001", world.GroundSheetResource);
+            Assert.AreEqual(3, SummitLevelCatalog.EpisodeCount);
+            Assert.AreEqual(300, SummitLevelCatalog.LevelCount);
+        }
+
+        [Test]
+        public void CampaignWorldClampsSelectionAndUnlockProgressToVisibleRange()
+        {
+            var world = SummitLevelCatalog.GetWorld(0);
+
+            Assert.AreEqual(1, world.ClampLevelId(0));
+            Assert.AreEqual(47, world.ClampLevelId(47));
+            Assert.AreEqual(100, world.ClampLevelId(150));
+            Assert.AreEqual(1, world.GetUnlockedCount(1));
+            Assert.AreEqual(12, world.GetUnlockedCount(12));
+            Assert.AreEqual(100, world.GetUnlockedCount(150));
+            Assert.IsTrue(world.Contains(1));
+            Assert.IsTrue(world.Contains(100));
+            Assert.IsFalse(world.Contains(101));
+        }
+
+        [Test]
+        public void LaterWorldsStayAddressableWithoutChangingProductionMap()
+        {
+            var world2 = SummitLevelCatalog.GetWorld(1);
+
+            Assert.AreEqual(1, world2.WorldIndex);
+            Assert.AreEqual(101, world2.FirstLevelId);
+            Assert.AreEqual(200, world2.LastLevelId);
+            Assert.AreEqual("Frost Trail", world2.Name);
+            Assert.AreEqual("SolitaireSummit/ui/level_map/worlds/ground_sheet_002", world2.GroundSheetResource);
+            Assert.AreEqual(0, SummitLevelCatalog.ProductionWorldIndex);
+        }
+
+        [Test]
+        public void GroundSheetRepeatKeepsViewportCoveredAndWrapsByOneStep()
+        {
+            const float worldWidth = 9.230769f;
+            const float viewportHeight = 14.6f;
+            var sheetHeight = LevelMapGroundRepeat.SheetWorldHeight(worldWidth, 768f, 1664f);
+            var plateCount = LevelMapGroundRepeat.RepeatingPlateCount(viewportHeight, sheetHeight);
+            var step = LevelMapGroundRepeat.RepeatStep(sheetHeight);
+            var centers = new float[plateCount];
+            var wrapped = new float[plateCount];
+
+            Assert.GreaterOrEqual(plateCount, 3);
+            Assert.Greater(sheetHeight, viewportHeight * 0.5f);
+            Assert.AreEqual(sheetHeight - LevelMapGroundRepeat.SeamOverlap, step, 0.0001f);
+
+            LevelMapGroundRepeat.FillPlateCenters(-7.42f, sheetHeight, centers);
+            Assert.IsTrue(LevelMapGroundRepeat.CoversRange(-7.42f, -7.42f + viewportHeight, sheetHeight, centers));
+            AssertAdjacentPlatesOverlap(centers, sheetHeight, step);
+
+            LevelMapGroundRepeat.FillPlateCenters(-7.42f + step, sheetHeight, wrapped);
+            Assert.AreEqual(centers[1], wrapped[0], 0.0001f);
+            Assert.IsTrue(LevelMapGroundRepeat.CoversRange(-7.42f + step, -7.42f + step + viewportHeight, sheetHeight, wrapped));
+        }
+
+        [Test]
+        public void GroundSheetRepeatCoversViewportAfterScrollingTowardHigherLevels()
+        {
+            const float sheetHeight = 20f;
+            const float viewportBottom = -7.42f;
+            const float viewportTop = 7.18f;
+            var viewportHeight = viewportTop - viewportBottom;
+            var plateCount = LevelMapGroundRepeat.RepeatingPlateCount(viewportHeight, sheetHeight);
+            var centers = new float[plateCount];
+
+            for (var scrollY = 0f; scrollY >= -140f; scrollY -= 11.3f)
+            {
+                var visibleBottom = viewportBottom - scrollY;
+                var visibleTop = viewportTop - scrollY;
+                LevelMapGroundRepeat.FillPlateCenters(visibleBottom, sheetHeight, centers);
+                Assert.IsTrue(
+                    LevelMapGroundRepeat.CoversRange(visibleBottom, visibleTop, sheetHeight, centers),
+                    "Ground plates must fill the viewport at scroll " + scrollY);
+            }
+        }
+
+        private static void AssertAdjacentPlatesOverlap(float[] centers, float sheetHeight, float step)
+        {
+            var ordered = centers.OrderBy(center => center).ToArray();
+            for (var i = 1; i < ordered.Length; i++)
+            {
+                Assert.AreEqual(step, ordered[i] - ordered[i - 1], 0.0001f);
+                var previousTop = ordered[i - 1] + sheetHeight * 0.5f;
+                var nextBottom = ordered[i] - sheetHeight * 0.5f;
+                Assert.LessOrEqual(nextBottom, previousTop + 0.0001f);
+            }
+        }
+
 #if UNITY_EDITOR
         private static void AssertPlatform(TextureImporter importer, string platform)
         {

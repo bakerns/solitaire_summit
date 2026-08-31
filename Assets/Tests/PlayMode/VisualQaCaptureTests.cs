@@ -55,7 +55,7 @@ namespace SolitaireSummit.Tests.PlayMode
         {
             yield return Capture("01-home");
 
-            Click("Home Play Button");
+            Click("Campaign Level 1");
             yield return new WaitForSeconds(0.85f);
             yield return Capture("02-gameplay");
 

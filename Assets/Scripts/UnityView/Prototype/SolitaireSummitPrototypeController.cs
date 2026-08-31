@@ -32,13 +32,28 @@ namespace SolitaireSummit.UnityView.Prototype
         private const float AreYouSureVisibleWidthFraction = 0.80f;
         private const float AreYouSurePanelCanvasWidthFraction = 690f / 768f;
         private const float AreYouSureCanvasAspect = 1376f / 768f;
+        private const float LevelMapDragThreshold = 0.08f;
+        private const float LevelMapScrollWheelSpeed = 0.55f;
+        private const string CampaignHighestUnlockedKey = "SolitaireSummit.Campaign.HighestUnlocked";
+        private const string CampaignBestScoreKeyPrefix = "SolitaireSummit.Campaign.BestScore.";
         private static readonly bool UseUnityVectorShapeAssets = true;
+
+        private sealed class LevelMapButton
+        {
+            public int LevelId;
+            public GameObject Root;
+            public SpriteRenderer Background;
+            public TextMeshPro Label;
+            public BoxCollider2D Collider;
+        }
 
         private readonly Dictionary<int, PrototypeTileView> _viewsByTileId = new Dictionary<int, PrototypeTileView>();
         private readonly Dictionary<string, AudioClip> _audio = new Dictionary<string, AudioClip>();
         private readonly List<int> _dragCandidateTileIds = new List<int>(8);
-        private readonly Collider2D[] _pointerHitBuffer = new Collider2D[32];
+        private readonly Collider2D[] _pointerHitBuffer = new Collider2D[64];
         private readonly Queue<TextMeshPro> _scorePopupPool = new Queue<TextMeshPro>();
+        private readonly List<LevelMapButton> _levelMapButtons = new List<LevelMapButton>();
+        private readonly List<SpriteRenderer> _levelMapGroundPlates = new List<SpriteRenderer>();
 
         private Camera _camera;
         private LevelDefinition _level;
@@ -46,6 +61,10 @@ namespace SolitaireSummit.UnityView.Prototype
         private Transform _tilesRoot;
         private Transform _uiRoot;
         private Transform _homeRoot;
+        private Transform _levelMapScrollRoot;
+        private Transform _levelMapGroundRoot;
+        private Transform _levelMapPathRoot;
+        private Transform _levelMapNodesRoot;
         private Transform _endConfirmRoot;
         private Transform _resultsRoot;
         private Transform _breakdownRoot;
@@ -67,6 +86,8 @@ namespace SolitaireSummit.UnityView.Prototype
         private TextMeshPro _timerText;
         private TextMeshPro _messageText;
         private TextMeshPro _levelText;
+        private TextMeshPro _levelMapTitleText;
+        private TextMeshPro _levelMapSelectionText;
         private TextMeshPro _testSummaryText;
         private TextMeshPro _resultsTestSummaryText;
         private TextMeshPro _resultsTargetText;
@@ -123,6 +144,8 @@ namespace SolitaireSummit.UnityView.Prototype
         private bool _breakdownVisible;
         private bool _settingsVisible;
         private bool _settingsOpenedFromHome;
+        private bool _campaignMode;
+        private bool _campaignResultRecorded;
         private bool _showDebugLayoutZones;
         private bool _musicEnabled = true;
         private bool _soundEnabled = true;
@@ -146,7 +169,24 @@ namespace SolitaireSummit.UnityView.Prototype
         private bool _testMode;
         private bool _performanceHudVisible;
         private int _nextTestSeed = 1;
+        private int _selectedCampaignLevelId = 1;
+        private int _highestUnlockedCampaignLevel = 1;
+        private int _visibleWorldIndex = SummitLevelCatalog.ProductionWorldIndex;
         private int _activeTestSeed;
+        private PrototypeClickTarget _pendingHomeClickTarget;
+        private float _levelMapScrollY;
+        private float _levelMapMinScrollY;
+        private float _levelMapMaxScrollY;
+        private float _levelMapViewportTopY;
+        private float _levelMapViewportBottomY;
+        private float _levelMapViewportHalfWidth;
+        private float _levelMapWorldWidth;
+        private float _levelMapGroundSheetHeight;
+        private float[] _levelMapGroundPlateCenters = Array.Empty<float>();
+        private bool _levelMapDragging;
+        private bool _levelMapSuppressNextClick;
+        private Vector3 _levelMapLastPointerWorld;
+        private Vector3 _levelMapPointerDownWorld;
         private int? _dragMatchTargetTileId;
         private float _smoothedFrameMs;
         private float _worstFrameMs;
@@ -228,6 +268,7 @@ namespace SolitaireSummit.UnityView.Prototype
         private void Update()
         {
             UpdatePortraitViewportIfNeeded();
+            UpdateLevelMapScrollInput();
             HandlePointerInput();
             UpdatePerformanceHud();
 
@@ -597,16 +638,38 @@ namespace SolitaireSummit.UnityView.Prototype
 
         private void StartRound()
         {
+            StartCampaignLevel(_selectedCampaignLevelId);
+        }
+
+        private void StartCampaignLevel(int levelId)
+        {
+            if (_levelMapSuppressNextClick)
+            {
+                _levelMapSuppressNextClick = false;
+                return;
+            }
+
+            LoadCampaignProgress();
+            levelId = SummitLevelCatalog.ClampLevelId(levelId);
+            if (levelId > _highestUnlockedCampaignLevel)
+            {
+                PlaySound("button_tap");
+                return;
+            }
+
+            _campaignMode = true;
+            _selectedCampaignLevelId = levelId;
             _testMode = false;
             _activeTestReport = null;
             _activeTestSeed = 0;
-            _level = LevelDefinition.PrototypeStandard();
+            _level = SummitLevelCatalog.GetLevel(levelId);
             BeginRound(GameRound.CreateStandard(_level.Seed), _level, playIntroDeal: true);
         }
 
         private void StartTestRound()
         {
             var seed = _nextTestSeed++;
+            _campaignMode = false;
             _testMode = true;
             _activeTestSeed = seed;
             _activeTestReport = PuzzleDifficultyEvaluator.AnalyzeStandard(seed);
@@ -629,12 +692,13 @@ namespace SolitaireSummit.UnityView.Prototype
                 return;
             }
 
-            StartRound();
+            StartCampaignLevel(_level.Id > 0 ? _level.Id : _selectedCampaignLevelId);
         }
 
         public void StartRoundForTests(GameRound round, LevelDefinition level)
         {
             _testMode = false;
+            _campaignMode = false;
             _activeTestReport = null;
             _activeTestSeed = 0;
             BeginRound(round, level, playIntroDeal: false);
@@ -643,6 +707,7 @@ namespace SolitaireSummit.UnityView.Prototype
         private void BeginRound(GameRound round, LevelDefinition level, bool playIntroDeal)
         {
             StopAllCoroutines();
+            _campaignResultRecorded = false;
             _progressRoutine = null;
             _hudScoreRoutine = null;
             _progressImpactRoutine = null;
@@ -690,6 +755,11 @@ namespace SolitaireSummit.UnityView.Prototype
 
         private void HandlePointerInput()
         {
+            if (TryHandleHomeMapPointerInput())
+            {
+                return;
+            }
+
             var gameplayBlocked = IsGameplayInputBlocked();
             if (_inputLocked && !gameplayBlocked)
             {
@@ -1073,50 +1143,475 @@ namespace SolitaireSummit.UnityView.Prototype
             _homeRoot.SetParent(_uiRoot);
 
             var worldWidth = PrototypeVisualMetrics.PortraitWorldHeight * PrototypeVisualMetrics.TargetPortraitAspect;
-            var background = CreateSprite("Home Background", "SolitaireSummit/ui/home_screen/background", Vector3.forward * -0.8f, 300, 1f, 120f);
-            background.transform.SetParent(_homeRoot);
-            SetSpriteWorldSize(background, worldWidth, PrototypeVisualMetrics.PortraitWorldHeight);
-            var backgroundCollider = background.gameObject.AddComponent<BoxCollider2D>();
-            backgroundCollider.isTrigger = true;
-            backgroundCollider.size = background.sprite.bounds.size;
-            background.gameObject.AddComponent<PrototypeClickTarget>().Initialize(() => { });
+            _levelMapWorldWidth = worldWidth;
 
-            var logo = CreateSprite("Home Logo", "SolitaireSummit/ui/home_screen/logo", new Vector3(0f, 3.05f, -0.9f), 340, 1f, 220f);
-            logo.transform.SetParent(_homeRoot);
-            SetSpriteWorldSize(logo, 7.55f, 4.22f);
+            var sky = CreateSprite(
+                "Home Sky Fill",
+                PrototypeSpriteFactory.CreateSolidSprite(new Color(0.55f, 0.78f, 0.92f, 1f), 32, 32, 32f),
+                Vector3.forward * 0.6f,
+                290,
+                1f);
+            sky.transform.SetParent(_homeRoot);
+            SetSpriteWorldSize(sky, worldWidth, PrototypeVisualMetrics.PortraitWorldHeight);
 
             var optionsButton = CreateSpriteButton(
                 "Home Options Button",
                 "SolitaireSummit/ui/home_screen/gear_button",
                 new Vector3(worldWidth * 0.5f - 0.78f, 8.42f, -0.92f),
-                350,
+                360,
                 1f,
                 255f,
                 new Vector2(1.2f, 1.2f));
             optionsButton.transform.SetParent(_homeRoot);
             optionsButton.AddComponent<PrototypeClickTarget>().Initialize(ShowSettingsOverlay);
 
-            var playButton = CreateSummitTextButton(
-                "Home Play Button",
-                "PLAY",
-                new Vector3(0f, -4.62f, -0.9f),
-                340,
-                new Vector2(5.45f, 2.06f),
-                0.78f);
-            playButton.transform.SetParent(_homeRoot);
-            playButton.AddComponent<PrototypeClickTarget>().Initialize(StartRound);
-
             var testButton = CreateSummitTextButton(
                 "Home Test Button",
                 "TEST",
-                new Vector3(0f, -6.36f, -0.9f),
-                340,
-                new Vector2(3.0f, 1.18f),
-                0.38f);
+                new Vector3(-worldWidth * 0.5f + 1.05f, -8.22f, -0.92f),
+                360,
+                new Vector2(1.72f, 0.72f),
+                0.22f);
             testButton.transform.SetParent(_homeRoot);
             testButton.AddComponent<PrototypeClickTarget>().Initialize(StartTestRound);
 
+            CreateCampaignLevelMap(worldWidth);
             SetHomeVisible(false);
+        }
+
+        private void CreateCampaignLevelMap(float worldWidth)
+        {
+            _levelMapWorldWidth = worldWidth;
+            BuildVisibleWorldMap(SummitLevelCatalog.ProductionWorldIndex);
+        }
+
+        private void BuildVisibleWorldMap(int worldIndex)
+        {
+            LoadCampaignProgress();
+            _visibleWorldIndex = SummitLevelCatalog.ClampEpisodeIndex(worldIndex);
+            var world = SummitLevelCatalog.GetWorld(_visibleWorldIndex);
+            var worldWidth = _levelMapWorldWidth > 0.01f
+                ? _levelMapWorldWidth
+                : PrototypeVisualMetrics.PortraitWorldHeight * PrototypeVisualMetrics.TargetPortraitAspect;
+
+            EnsureLevelMapChrome();
+            RebuildLevelMapLayers();
+
+            _levelMapViewportTopY = 7.18f;
+            _levelMapViewportBottomY = -7.42f;
+            _levelMapViewportHalfWidth = worldWidth * 0.48f;
+
+            var nodeSize = new Vector2(1.12f, 0.98f);
+            var pitchY = 1.38f;
+            var laneWidth = Mathf.Min(worldWidth * 0.30f, 1.45f);
+            var startY = _levelMapViewportBottomY + 1.05f;
+
+            for (var levelId = world.FirstLevelId; levelId <= world.LastLevelId; levelId++)
+            {
+                var indexInWorld = levelId - world.FirstLevelId;
+                var x = Mathf.Sin(indexInWorld * 0.72f) * laneWidth;
+                var y = startY + indexInWorld * pitchY;
+                CreateCampaignLevelButton(levelId, new Vector3(x, y, -0.9f), nodeSize);
+            }
+
+            var lastIndex = world.LevelCount - 1;
+            var topNodeY = startY + lastIndex * pitchY;
+            CreateRepeatingWorldGround(world, worldWidth);
+            var contentTop = topNodeY + 1.15f;
+            var contentBottom = startY - 1.15f;
+            _levelMapMaxScrollY = Mathf.Max(0f, _levelMapViewportBottomY + 0.85f - contentBottom);
+            _levelMapMinScrollY = Mathf.Min(0f, _levelMapViewportTopY - 0.65f - contentTop);
+            SetLevelMapScroll(0f);
+            RefreshLevelMapState();
+            CenterLevelMapOnLevel(GetVisibleSelectedLevelId());
+        }
+
+        private void EnsureLevelMapChrome()
+        {
+            if (_levelMapTitleText == null)
+            {
+                _levelMapTitleText = CreateText("", new Vector3(0f, 7.55f, -0.9f), 0.22f, new Color(1f, 0.96f, 0.78f, 1f), 370);
+                ApplySummitTextStyle(_levelMapTitleText, SummitTextPreset.SmallIce);
+                _levelMapTitleText.transform.SetParent(_homeRoot);
+            }
+
+            if (_levelMapSelectionText == null)
+            {
+                _levelMapSelectionText = CreateText("", new Vector3(0f, -7.66f, -0.9f), 0.17f, new Color(1f, 0.96f, 0.78f, 1f), 370);
+                ApplySummitTextStyle(_levelMapSelectionText, SummitTextPreset.SmallIce);
+                _levelMapSelectionText.transform.SetParent(_homeRoot);
+            }
+        }
+
+        private void RebuildLevelMapLayers()
+        {
+            _levelMapButtons.Clear();
+            _levelMapGroundPlates.Clear();
+            if (_levelMapScrollRoot != null)
+            {
+                Destroy(_levelMapScrollRoot.gameObject);
+            }
+
+            _levelMapScrollRoot = new GameObject("Campaign Level Map Scroll Root").transform;
+            _levelMapScrollRoot.SetParent(_homeRoot);
+            _levelMapScrollRoot.localPosition = Vector3.zero;
+
+            _levelMapGroundRoot = new GameObject("Campaign Level Map Ground").transform;
+            _levelMapGroundRoot.SetParent(_levelMapScrollRoot);
+            _levelMapGroundRoot.localPosition = Vector3.zero;
+
+            _levelMapPathRoot = new GameObject("Campaign Level Map Path").transform;
+            _levelMapPathRoot.SetParent(_levelMapScrollRoot);
+            _levelMapPathRoot.localPosition = Vector3.zero;
+
+            _levelMapNodesRoot = new GameObject("Campaign Level Map Nodes").transform;
+            _levelMapNodesRoot.SetParent(_levelMapScrollRoot);
+            _levelMapNodesRoot.localPosition = Vector3.zero;
+        }
+
+        private void CreateRepeatingWorldGround(CampaignWorld world, float worldWidth)
+        {
+            var sprite = PrototypeSpriteFactory.LoadSprite(world.GroundSheetResource, 120f);
+            _levelMapGroundSheetHeight = LevelMapGroundRepeat.SheetWorldHeight(
+                worldWidth,
+                sprite.bounds.size.x,
+                sprite.bounds.size.y);
+            var viewportHeight = Mathf.Max(0.01f, _levelMapViewportTopY - _levelMapViewportBottomY);
+            var plateCount = LevelMapGroundRepeat.RepeatingPlateCount(viewportHeight, _levelMapGroundSheetHeight);
+            _levelMapGroundPlateCenters = new float[plateCount];
+
+            for (var i = 0; i < plateCount; i++)
+            {
+                var plate = CreateSprite(
+                    "World " + (world.WorldIndex + 1) + " Ground Sheet " + (i + 1),
+                    world.GroundSheetResource,
+                    Vector3.zero,
+                    305,
+                    1f,
+                    120f);
+                plate.transform.SetParent(_levelMapGroundRoot, false);
+                SetSpriteWorldSize(plate, worldWidth, _levelMapGroundSheetHeight);
+                _levelMapGroundPlates.Add(plate);
+            }
+
+            RefreshLevelMapGroundRepeat();
+        }
+
+        private void RefreshLevelMapGroundRepeat()
+        {
+            if (_levelMapGroundPlates.Count == 0 || _levelMapGroundPlateCenters.Length == 0)
+            {
+                return;
+            }
+
+            var visibleBottom = _levelMapViewportBottomY - _levelMapScrollY;
+            LevelMapGroundRepeat.FillPlateCenters(
+                visibleBottom,
+                _levelMapGroundSheetHeight,
+                _levelMapGroundPlateCenters);
+            for (var i = 0; i < _levelMapGroundPlates.Count && i < _levelMapGroundPlateCenters.Length; i++)
+            {
+                var plate = _levelMapGroundPlates[i];
+                if (plate == null)
+                {
+                    continue;
+                }
+
+                plate.transform.localPosition = new Vector3(0f, _levelMapGroundPlateCenters[i], 0.35f + i * 0.001f);
+            }
+        }
+
+        private void CreateCampaignLevelButton(int levelId, Vector3 position, Vector2 size)
+        {
+            var labelSize = levelId >= 100 ? 0.24f : (levelId >= 10 ? 0.30f : 0.38f);
+            var button = CreateSummitTextButton("Campaign Level " + levelId, levelId.ToString(), position, 345, size, labelSize);
+            button.transform.SetParent(_levelMapNodesRoot != null ? _levelMapNodesRoot : _homeRoot);
+            var capturedLevelId = levelId;
+            button.AddComponent<PrototypeClickTarget>().Initialize(() => StartCampaignLevel(capturedLevelId));
+
+            _levelMapButtons.Add(new LevelMapButton
+            {
+                LevelId = levelId,
+                Root = button,
+                Background = button.GetComponentInChildren<SpriteRenderer>(),
+                Label = button.GetComponentInChildren<TextMeshPro>(),
+                Collider = button.GetComponent<BoxCollider2D>()
+            });
+        }
+
+        private void LoadCampaignProgress()
+        {
+            _highestUnlockedCampaignLevel = Mathf.Clamp(
+                PlayerPrefs.GetInt(CampaignHighestUnlockedKey, 1),
+                1,
+                SummitLevelCatalog.LevelCount);
+            _selectedCampaignLevelId = Mathf.Clamp(_selectedCampaignLevelId, 1, _highestUnlockedCampaignLevel);
+        }
+
+        private CampaignWorld GetVisibleWorld()
+        {
+            return SummitLevelCatalog.GetWorld(_visibleWorldIndex);
+        }
+
+        private int GetVisibleSelectedLevelId()
+        {
+            LoadCampaignProgress();
+            return GetVisibleWorld().ClampLevelId(_selectedCampaignLevelId);
+        }
+
+        private void RefreshLevelMapState()
+        {
+            if (_homeRoot == null || _levelMapButtons.Count == 0)
+            {
+                return;
+            }
+
+            LoadCampaignProgress();
+            var world = GetVisibleWorld();
+            var visibleSelectedLevelId = world.ClampLevelId(_selectedCampaignLevelId);
+            if (_levelMapTitleText != null)
+            {
+                _levelMapTitleText.text = string.Format(
+                    "WORLD {0} - {1}",
+                    world.WorldIndex + 1,
+                    world.Name.ToUpperInvariant());
+            }
+
+            if (_levelMapSelectionText != null)
+            {
+                _levelMapSelectionText.text = string.Format(
+                    "{0}/{1} LEVELS UNLOCKED",
+                    world.GetUnlockedCount(_highestUnlockedCampaignLevel),
+                    world.LevelCount);
+            }
+
+            foreach (var node in _levelMapButtons)
+            {
+                var unlocked = node.LevelId <= _highestUnlockedCampaignLevel;
+                var selected = node.LevelId == visibleSelectedLevelId;
+                var visible = IsLevelMapNodeVisible(node);
+                if (node.Root != null)
+                {
+                    node.Root.SetActive(visible);
+                }
+
+                if (node.Collider != null)
+                {
+                    node.Collider.enabled = visible && unlocked;
+                }
+
+                if (node.Root != null)
+                {
+                    var labels = node.Root.GetComponentsInChildren<TextMeshPro>(true);
+                    for (var i = 0; i < labels.Length; i++)
+                    {
+                        labels[i].text = unlocked ? node.LevelId.ToString() : "-";
+                        labels[i].color = unlocked
+                            ? new Color(1f, 0.96f, 0.82f, labels[i].color.a)
+                            : new Color(0.58f, 0.66f, 0.78f, labels[i].color.a);
+                    }
+                }
+
+                if (node.Label != null)
+                {
+                    node.Label.text = unlocked ? node.LevelId.ToString() : "-";
+                }
+
+                if (node.Background != null)
+                {
+                    node.Background.color = selected
+                        ? new Color(1f, 0.95f, 0.62f, 1f)
+                        : (unlocked ? Color.white : new Color(0.42f, 0.48f, 0.58f, 0.82f));
+                }
+            }
+        }
+
+        private void SetLevelMapScroll(float scrollY)
+        {
+            _levelMapScrollY = Mathf.Clamp(scrollY, _levelMapMinScrollY, _levelMapMaxScrollY);
+            if (_levelMapScrollRoot != null)
+            {
+                _levelMapScrollRoot.localPosition = new Vector3(0f, _levelMapScrollY, 0f);
+                RefreshLevelMapGroundRepeat();
+                RefreshLevelMapNodeVisibility();
+            }
+        }
+
+        private void CenterLevelMapOnLevel(int levelId)
+        {
+            if (_levelMapScrollRoot == null || _levelMapButtons.Count == 0)
+            {
+                return;
+            }
+
+            var visibleLevelId = GetVisibleWorld().ClampLevelId(levelId);
+            LevelMapButton selected = null;
+            foreach (var node in _levelMapButtons)
+            {
+                if (node.LevelId == visibleLevelId)
+                {
+                    selected = node;
+                    break;
+                }
+            }
+
+            if (selected == null || selected.Root == null)
+            {
+                return;
+            }
+
+            var viewportCenterY = (_levelMapViewportTopY + _levelMapViewportBottomY) * 0.5f;
+            SetLevelMapScroll(viewportCenterY - selected.Root.transform.localPosition.y);
+        }
+
+        private bool IsLevelMapNodeVisible(LevelMapButton node)
+        {
+            if (node == null || node.Root == null || _levelMapScrollRoot == null)
+            {
+                return true;
+            }
+
+            var y = node.Root.transform.position.y;
+            return y <= _levelMapViewportTopY + 0.75f && y >= _levelMapViewportBottomY - 0.75f;
+        }
+
+        private void RefreshLevelMapNodeVisibility()
+        {
+            foreach (var node in _levelMapButtons)
+            {
+                if (node.Root == null)
+                {
+                    continue;
+                }
+
+                var visible = IsLevelMapNodeVisible(node);
+                var unlocked = node.LevelId <= _highestUnlockedCampaignLevel;
+                node.Root.SetActive(visible);
+                if (node.Collider != null)
+                {
+                    node.Collider.enabled = visible && unlocked;
+                }
+            }
+        }
+
+        private bool TryHandleHomeMapPointerInput()
+        {
+            if (!_homeVisible || _settingsVisible || _endConfirmVisible || _resultsVisible || _levelMapScrollRoot == null)
+            {
+                return false;
+            }
+
+            if (TryGetPointerDown(out var downWorld))
+            {
+                _pointerPressed = true;
+                _pressWorld = downWorld;
+                var clickTarget = FindTopClickTargetAt(downWorld);
+                if (IsHomeChromeClickTarget(clickTarget))
+                {
+                    clickTarget.InvokeClick();
+                    PlaySound("button_tap");
+                    NoteInput("click " + clickTarget.name);
+                    return true;
+                }
+
+                BeginLevelMapDrag(downWorld);
+                _pendingHomeClickTarget = IsCampaignLevelClickTarget(clickTarget) ? clickTarget : null;
+                NoteInput("map press");
+                return true;
+            }
+
+            if (_levelMapDragging)
+            {
+                if (TryGetPointerHeld(out var heldWorld))
+                {
+                    ContinueLevelMapDrag(heldWorld);
+                }
+
+                if (TryGetPointerUp(out _))
+                {
+                    EndLevelMapDrag();
+                    if (!_levelMapSuppressNextClick && _pendingHomeClickTarget != null)
+                    {
+                        _pendingHomeClickTarget.InvokeClick();
+                        PlaySound("button_tap");
+                        NoteInput("click " + _pendingHomeClickTarget.name);
+                    }
+
+                    _pendingHomeClickTarget = null;
+                    _pointerPressed = false;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsHomeChromeClickTarget(PrototypeClickTarget target)
+        {
+            return target != null &&
+                (target.name == "Home Options Button" || target.name == "Home Test Button");
+        }
+
+        private static bool IsCampaignLevelClickTarget(PrototypeClickTarget target)
+        {
+            return target != null && target.name.StartsWith("Campaign Level ", StringComparison.Ordinal);
+        }
+
+        private void UpdateLevelMapScrollInput()
+        {
+            if (!_homeVisible || _settingsVisible || _homeRoot == null || _levelMapScrollRoot == null)
+            {
+                return;
+            }
+
+            if (Mathf.Abs(_levelMapMaxScrollY - _levelMapMinScrollY) <= 0.01f)
+            {
+                return;
+            }
+
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null)
+            {
+                var wheel = Mouse.current.scroll.ReadValue().y;
+                if (Mathf.Abs(wheel) > 0.01f)
+                {
+                    SetLevelMapScroll(_levelMapScrollY - wheel * 0.01f * LevelMapScrollWheelSpeed);
+                }
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            var legacyWheel = Input.mouseScrollDelta.y;
+            if (Mathf.Abs(legacyWheel) > 0.01f)
+            {
+                SetLevelMapScroll(_levelMapScrollY - legacyWheel * LevelMapScrollWheelSpeed);
+            }
+#endif
+        }
+
+        private void BeginLevelMapDrag(Vector3 world)
+        {
+            _levelMapDragging = true;
+            _levelMapSuppressNextClick = false;
+            _levelMapLastPointerWorld = world;
+            _levelMapPointerDownWorld = world;
+        }
+
+        private void ContinueLevelMapDrag(Vector3 world)
+        {
+            var delta = world.y - _levelMapLastPointerWorld.y;
+            _levelMapLastPointerWorld = world;
+            if ((world - _levelMapPointerDownWorld).sqrMagnitude > LevelMapDragThreshold * LevelMapDragThreshold)
+            {
+                _levelMapSuppressNextClick = true;
+            }
+
+            SetLevelMapScroll(_levelMapScrollY + delta);
+        }
+
+        private void EndLevelMapDrag()
+        {
+            _levelMapDragging = false;
         }
 
         private void CreateEndConfirmationOverlay()
@@ -1523,7 +2018,7 @@ namespace SolitaireSummit.UnityView.Prototype
             scrim.transform.localScale = new Vector3(9f, 20f, 1f);
             var scrimRenderer = scrim.AddComponent<SpriteRenderer>();
             scrimRenderer.sprite = PrototypeSpriteFactory.CreateRoundedSprite(new Color(0.04f, 0.20f, 0.58f, 0.58f), new Color(0.04f, 0.20f, 0.58f, 0.58f), 0f, 256, 512, 64f);
-            scrimRenderer.sortingOrder = 300;
+            scrimRenderer.sortingOrder = ModalScrimSortingOrder;
             var scrimCollider = scrim.AddComponent<BoxCollider2D>();
             scrimCollider.isTrigger = true;
             scrimCollider.size = Vector2.one;
@@ -1535,9 +2030,9 @@ namespace SolitaireSummit.UnityView.Prototype
             panel.transform.localScale = new Vector3(7.25f, 10.6f, 1f);
             var panelRenderer = panel.AddComponent<SpriteRenderer>();
             panelRenderer.sprite = PrototypeSpriteFactory.CreateRoundedSprite(new Color(0.02f, 0.39f, 1f, 1f), new Color(1f, 0.85f, 0.24f, 1f), 18f, 512, 768, 96f);
-            panelRenderer.sortingOrder = 310;
+            panelRenderer.sortingOrder = ModalPanelSortingOrder;
 
-            var title = CreateText("SETTINGS", new Vector3(0f, 3.95f, -0.9f), 0.5f, Color.white, 330);
+            var title = CreateText("SETTINGS", new Vector3(0f, 3.95f, -0.9f), 0.5f, Color.white, ModalButtonSortingOrder);
             title.transform.SetParent(_settingsRoot);
             ApplySummitTextStyle(title, SummitTextPreset.LogoWhite);
 
@@ -1545,7 +2040,7 @@ namespace SolitaireSummit.UnityView.Prototype
             _soundValueText = CreateSettingsRow("Sound Setting", "SOUND", new Vector3(0f, -0.1f, -0.9f), ToggleSound);
             _vibrationsValueText = CreateSettingsRow("Vibrations Setting", "VIBRATIONS", new Vector3(0f, -2.1f, -0.9f), ToggleVibrations);
 
-            var closeButton = CreateSummitTextButton("Settings Close Button", "CLOSE", new Vector3(0f, -3.42f, -0.9f), 320, new Vector2(2.0f, 0.86f), 0.32f);
+            var closeButton = CreateSummitTextButton("Settings Close Button", "CLOSE", new Vector3(0f, -3.42f, -0.9f), ModalButtonSortingOrder, new Vector2(2.0f, 0.86f), 0.32f);
             closeButton.transform.SetParent(_settingsRoot);
             closeButton.AddComponent<PrototypeClickTarget>().Initialize(HideSettingsOverlay);
 
@@ -1555,13 +2050,13 @@ namespace SolitaireSummit.UnityView.Prototype
 
         private TextMeshPro CreateSettingsRow(string name, string label, Vector3 position, System.Action onClick)
         {
-            var button = CreateSummitTextButton(name, "", position, 320, new Vector2(4.2f, 0.92f), 0.28f);
+            var button = CreateSummitTextButton(name, "", position, ModalButtonSortingOrder, new Vector2(4.2f, 0.92f), 0.28f);
             button.transform.SetParent(_settingsRoot);
             button.AddComponent<PrototypeClickTarget>().Initialize(onClick);
 
-            var labelText = CreateSummitButtonLabelLayer(label, button.transform, new Vector3(-1.15f, 0f, -0.12f), 0.27f, 340);
+            var labelText = CreateSummitButtonLabelLayer(label, button.transform, new Vector3(-1.15f, 0f, -0.12f), 0.27f, ModalButtonSortingOrder + 10);
 
-            var valueText = CreateSummitButtonLabelLayer("ON", button.transform, new Vector3(1.42f, 0f, -0.12f), 0.27f, 340);
+            var valueText = CreateSummitButtonLabelLayer("ON", button.transform, new Vector3(1.42f, 0f, -0.12f), 0.27f, ModalButtonSortingOrder + 10);
             return valueText;
         }
 
@@ -1597,6 +2092,7 @@ namespace SolitaireSummit.UnityView.Prototype
             _pressedTile = null;
             _dragTile = null;
             _testMode = false;
+            _campaignMode = false;
             _settingsOpenedFromHome = false;
             _activeTestReport = null;
             _activeTestSeed = 0;
@@ -1639,6 +2135,11 @@ namespace SolitaireSummit.UnityView.Prototype
         private void SetHomeVisible(bool visible)
         {
             SetScreenState(visible ? PrototypeScreenState.Home : PrototypeScreenState.Playing);
+            if (visible)
+            {
+                RefreshLevelMapState();
+                CenterLevelMapOnLevel(GetVisibleSelectedLevelId());
+            }
         }
 
         private void SetScreenState(PrototypeScreenState state)
@@ -1651,7 +2152,7 @@ namespace SolitaireSummit.UnityView.Prototype
 
             if (_homeRoot != null)
             {
-                _homeRoot.gameObject.SetActive(_homeVisible);
+                _homeRoot.gameObject.SetActive(_homeVisible || (_settingsVisible && _settingsOpenedFromHome));
             }
 
             if (_settingsRoot != null)
@@ -2044,6 +2545,7 @@ namespace SolitaireSummit.UnityView.Prototype
             _resultsTitleText.text = "";
             _resultsTargetText.text = _level.OneStarScore.ToString();
             _resultsFinalScoreText.text = _round.Scoring.Score.ToString();
+            RecordCampaignResult();
             RefreshResultsTestSummaryText();
             AppendTestRunResult(reason);
             _breakdownVisible = true;
@@ -2054,6 +2556,37 @@ namespace SolitaireSummit.UnityView.Prototype
 
             SetResultsVisible(true);
             StartResultsReveal(_round.Scoring.Score);
+        }
+
+        private void RecordCampaignResult()
+        {
+            if (!_campaignMode || _campaignResultRecorded || _round == null)
+            {
+                return;
+            }
+
+            _campaignResultRecorded = true;
+            var levelId = SummitLevelCatalog.ClampLevelId(_level.Id);
+            var score = _round.Scoring.Score;
+            var bestKey = CampaignBestScoreKeyPrefix + levelId;
+            var previousBest = PlayerPrefs.GetInt(bestKey, 0);
+            if (score > previousBest)
+            {
+                PlayerPrefs.SetInt(bestKey, score);
+            }
+
+            if (score >= _level.OneStarScore && levelId >= _highestUnlockedCampaignLevel && levelId < SummitLevelCatalog.LevelCount)
+            {
+                _highestUnlockedCampaignLevel = levelId + 1;
+                PlayerPrefs.SetInt(CampaignHighestUnlockedKey, _highestUnlockedCampaignLevel);
+                _selectedCampaignLevelId = _highestUnlockedCampaignLevel;
+            }
+            else
+            {
+                _selectedCampaignLevelId = levelId;
+            }
+
+            PlayerPrefs.Save();
         }
 
         private void SetResultsVisible(bool visible)
