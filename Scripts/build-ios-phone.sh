@@ -65,7 +65,7 @@ SOLITAIRE_SUMMIT_IOS_DEVELOPMENT_BUILD="$DEVELOPMENT_BUILD" \
   -batchmode \
   -quit \
   -projectPath "$PROJECT_PATH" \
-  -executeMethod SolitaireSummit.Editor.SolitaireSummitIosBuild.BuildIosForDevice \
+  -executeMethod SolitaireSummit.Editor.SolivereIosBuild.BuildIosForDevice \
   -logFile "$BUILD_PATH/unity-ios-build.log"
 
 XCODE_PROJECT="$BUILD_PATH/Unity-iPhone.xcodeproj"
@@ -108,7 +108,7 @@ xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"
 
 echo "Launching $BUNDLE_ID..."
 xcrun devicectl device process launch --device "$DEVICE_ID" "$BUNDLE_ID" || {
-  echo "Installed successfully, but launch failed. Open SolitaireSummit manually on the phone." >&2
+  echo "Installed successfully, but launch failed. Open Solivere manually on the phone." >&2
 }
 
 echo "Done."
