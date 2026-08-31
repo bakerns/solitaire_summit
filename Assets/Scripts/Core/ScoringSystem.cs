@@ -12,6 +12,7 @@ namespace SolitaireSummit.Core
 
         public ScoringRules Rules { get; }
         public ScoringState State { get; private set; }
+        public int StreakBoostPercent { get; set; }
 
         public int Score => State.Score;
         public int Streak => State.Streak;
@@ -46,11 +47,29 @@ namespace SolitaireSummit.Core
             }
 
             var awarded = Rules.MatchPoints + bonus;
+            if (StreakBoostPercent > 0 && bonus > 0)
+            {
+                bonus += bonus * StreakBoostPercent / 100;
+                awarded = Rules.MatchPoints + bonus;
+            }
             state.Score += awarded;
             state.Matches += Rules.MatchPoints;
             state.StreakBonus += bonus;
+            state.MatchCount += 1;
+            if (state.Streak > state.PeakStreak)
+            {
+                state.PeakStreak = state.Streak;
+            }
+
             State = state;
             return awarded;
+        }
+
+        public void NoteRedraw()
+        {
+            var state = State;
+            state.RedrawCount += 1;
+            State = state;
         }
 
         public bool ApplyRedrawPenaltyIfNeeded()

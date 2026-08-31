@@ -52,7 +52,8 @@ namespace SolitaireSummit.Core
         public bool GameCompleted { get; private set; }
         public bool GameFinalized { get; private set; }
         public double RemainingSeconds { get; private set; }
-        public bool CanUndo => _undoSnapshot != null && Config.UndoEnabled;
+        public bool AutoFinalizeOnClear { get; set; } = true;
+        public bool CanUndo => _undoSnapshot != null && Config.UndoEnabled && !GameFinalized;
 
         public static GameRound CreateStandard(object seed)
         {
@@ -303,7 +304,7 @@ namespace SolitaireSummit.Core
 
         public bool CanMatch(int firstTileId, int secondTileId)
         {
-            if (firstTileId == secondTileId)
+            if (GameCompleted || GameFinalized || firstTileId == secondTileId)
             {
                 return false;
             }
@@ -331,7 +332,7 @@ namespace SolitaireSummit.Core
         public bool IsPartiallyExposedForMatch(int tileId)
         {
             var tile = RequireTile(tileId);
-            if (HoldTileId.HasValue || tile.IsRemoved || tile.InHold || tile.Definition.State == TileState.Complete || tile.InDrawPile)
+            if (GameCompleted || GameFinalized || HoldTileId.HasValue || tile.IsRemoved || tile.InHold || tile.Definition.State == TileState.Complete || tile.InDrawPile)
             {
                 return false;
             }
@@ -341,7 +342,7 @@ namespace SolitaireSummit.Core
 
         public bool IsValidMatchTarget(int dragTileId, int targetTileId)
         {
-            if (!CanMatch(dragTileId, targetTileId))
+            if (GameCompleted || GameFinalized || !CanMatch(dragTileId, targetTileId))
             {
                 return false;
             }
@@ -376,6 +377,7 @@ namespace SolitaireSummit.Core
 
             if (StockPile.Count == 0)
             {
+                Scoring.NoteRedraw();
                 Scoring.ApplyRedrawPenaltyIfNeeded();
                 for (var i = WastePile.Count - 1; i >= 0; i--)
                 {
@@ -499,7 +501,7 @@ namespace SolitaireSummit.Core
                 IsBoardCleared(),
                 CountRemainingNonRemovedTiles(),
                 remainingSeconds,
-                PyramidRemovedCount,
+                CountVacatedPyramidSlots(),
                 Board.TotalTiles);
         }
 
@@ -521,6 +523,20 @@ namespace SolitaireSummit.Core
             return true;
         }
 
+        public int CountVacatedPyramidSlots()
+        {
+            var vacated = 0;
+            for (var i = 0; i < _boardTiles.Length; i++)
+            {
+                if (_boardTiles[i] == 0)
+                {
+                    vacated++;
+                }
+            }
+
+            return vacated;
+        }
+
         public int CountRemainingNonRemovedTiles()
         {
             var count = 0;
@@ -533,6 +549,296 @@ namespace SolitaireSummit.Core
             }
 
             return count;
+        }
+
+        public bool CanDrawNow()
+        {
+            return !GameCompleted && !GameFinalized && (StockPile.Count > 0 || WastePile.Count > 0);
+        }
+
+        public bool HasLegalMatch()
+        {
+            if (GameCompleted || GameFinalized)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _tiles.Count; i++)
+            {
+                var first = _tiles[i];
+                if (first.IsRemoved)
+                {
+                    continue;
+                }
+
+                if (first.Definition.State == TileState.Complete && !IsBlocked(first.Id))
+                {
+                    return true;
+                }
+
+                for (var j = i + 1; j < _tiles.Count; j++)
+                {
+                    var second = _tiles[j];
+                    if (second.IsRemoved)
+                    {
+                        continue;
+                    }
+
+                    if (IsValidMatchTarget(first.Id, second.Id) || IsValidMatchTarget(second.Id, first.Id))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        public bool IsOutOfMoves()
+        {
+            return !HasLegalMatch() && !CanDrawNow();
+        }
+
+        public int? FindAutoCompletePartner(int tileId)
+        {
+            var source = GetTile(tileId);
+            if (source == null || source.IsRemoved || source.Definition.State == TileState.Complete)
+            {
+                return null;
+            }
+
+            int? bestId = null;
+            var bestRank = int.MaxValue;
+            var bestTie = int.MaxValue;
+            for (var i = 0; i < _tiles.Count; i++)
+            {
+                var candidate = _tiles[i];
+                if (candidate.Id == tileId || candidate.IsRemoved || !CanMatch(tileId, candidate.Id))
+                {
+                    continue;
+                }
+
+                var rank = AutoCompleteZoneRank(GetTileZone(candidate.Id));
+                var tie = AutoCompleteTie(candidate.Id);
+                if (rank < bestRank || (rank == bestRank && tie < bestTie))
+                {
+                    bestRank = rank;
+                    bestTie = tie;
+                    bestId = candidate.Id;
+                }
+            }
+
+            return bestId;
+        }
+
+        public MoveResult UseAutoComplete(int tileId)
+        {
+            if (GameCompleted || GameFinalized)
+            {
+                return MoveResult.Failed;
+            }
+
+            var source = GetTile(tileId);
+            if (source == null || source.IsRemoved)
+            {
+                return MoveResult.Failed;
+            }
+
+            if (source.Definition.State == TileState.Complete)
+            {
+                return ClearComplete(tileId);
+            }
+
+            var partnerId = FindAutoCompletePartner(tileId);
+            if (!partnerId.HasValue)
+            {
+                return MoveResult.Failed;
+            }
+
+            CommitUndoSnapshot();
+            var awarded = Scoring.AwardStreakEvent();
+            IncrementPyramidRemovedIfApplicable(tileId);
+            IncrementPyramidRemovedIfApplicable(partnerId.Value);
+            ExtractTile(tileId, remove: true);
+            ExtractTile(partnerId.Value, remove: true);
+            ApplyCompletionBonusesIfNeeded();
+            EnsureStateValid();
+            return MoveResult.Succeeded(awarded);
+        }
+
+        public void ActivateStreakBoost(int percent)
+        {
+            Scoring.StreakBoostPercent = Math.Max(0, percent);
+        }
+
+        public void AddRemainingSeconds(double seconds)
+        {
+            if (seconds <= 0 || GameFinalized)
+            {
+                return;
+            }
+
+            RemainingSeconds = Math.Max(0, RemainingSeconds) + seconds;
+        }
+
+        public MoveResult ShuffleRemaining(object seed)
+        {
+            if (GameCompleted || GameFinalized)
+            {
+                return MoveResult.Failed;
+            }
+
+            var locations = new List<ShuffleLocation>();
+            for (var slot = 0; slot < _boardTiles.Length; slot++)
+            {
+                if (_boardTiles[slot] != 0)
+                {
+                    locations.Add(new ShuffleLocation(TileZone.Board, slot));
+                }
+            }
+
+            for (var i = 0; i < StockPile.Count; i++)
+            {
+                locations.Add(new ShuffleLocation(TileZone.Stock, i));
+            }
+
+            for (var i = 0; i < WastePile.Count; i++)
+            {
+                locations.Add(new ShuffleLocation(TileZone.WasteBuried, i));
+            }
+
+            if (HoldTileId.HasValue)
+            {
+                locations.Add(new ShuffleLocation(TileZone.Hold, 0));
+            }
+
+            if (locations.Count < 2)
+            {
+                return MoveResult.Succeeded();
+            }
+
+            var ids = new int[locations.Count];
+            for (var i = 0; i < locations.Count; i++)
+            {
+                ids[i] = TileIdAt(locations[i]);
+            }
+
+            CommitUndoSnapshot();
+            var rng = new LcgRng(seed);
+            for (var i = ids.Length - 1; i > 0; i--)
+            {
+                var j = (int)Math.Floor(rng.NextFloat() * (i + 1));
+                var swap = ids[i];
+                ids[i] = ids[j];
+                ids[j] = swap;
+            }
+
+            for (var i = 0; i < ids.Length; i++)
+            {
+                ExtractTile(ids[i], remove: false);
+            }
+
+            for (var i = 0; i < locations.Count; i++)
+            {
+                PlaceTile(ids[i], locations[i]);
+            }
+
+            EnsureStateValid();
+            return MoveResult.Succeeded();
+        }
+
+        private int TileIdAt(ShuffleLocation location)
+        {
+            return location.Zone switch
+            {
+                TileZone.Board => _boardTiles[location.Index],
+                TileZone.Stock => StockPile[location.Index],
+                TileZone.Hold => HoldTileId ?? 0,
+                _ => WastePile[location.Index]
+            };
+        }
+
+        private void PlaceTile(int tileId, ShuffleLocation location)
+        {
+            var tile = RequireTile(tileId);
+            tile.IsRemoved = false;
+            tile.InHold = location.Zone == TileZone.Hold;
+            tile.InDrawPile = location.Zone == TileZone.Stock;
+            tile.DealtToBoard = location.Zone == TileZone.Board;
+            if (location.Zone == TileZone.Board)
+            {
+                tile.BoardSlot = location.Index;
+                _boardTiles[location.Index] = tileId;
+                return;
+            }
+
+            tile.BoardSlot = null;
+            if (location.Zone == TileZone.Stock)
+            {
+                InsertOrAdd(StockPile, location.Index, tileId);
+                return;
+            }
+
+            if (location.Zone == TileZone.Hold)
+            {
+                HoldTileId = tileId;
+                return;
+            }
+
+            InsertOrAdd(WastePile, location.Index, tileId);
+        }
+
+        private static void InsertOrAdd(List<int> pile, int index, int tileId)
+        {
+            if (index >= pile.Count)
+            {
+                pile.Add(tileId);
+                return;
+            }
+
+            pile.Insert(index, tileId);
+        }
+
+        private static int AutoCompleteZoneRank(TileZone zone)
+        {
+            return zone switch
+            {
+                TileZone.WasteVisible => 0,
+                TileZone.WasteBuried => 1,
+                TileZone.Hold => 2,
+                TileZone.Stock => 3,
+                TileZone.Board => 4,
+                _ => 9
+            };
+        }
+
+        private int AutoCompleteTie(int tileId)
+        {
+            var zone = GetTileZone(tileId);
+            if (zone == TileZone.WasteVisible || zone == TileZone.WasteBuried)
+            {
+                return -WastePile.IndexOf(tileId);
+            }
+
+            if (zone == TileZone.Stock)
+            {
+                return -StockPile.IndexOf(tileId);
+            }
+
+            var tile = RequireTile(tileId);
+            return tile.BoardSlot ?? tileId;
+        }
+
+        private readonly struct ShuffleLocation
+        {
+            public ShuffleLocation(TileZone zone, int index)
+            {
+                Zone = zone;
+                Index = index;
+            }
+
+            public TileZone Zone { get; }
+            public int Index { get; }
         }
 
         private void Deal(object seed)
@@ -550,6 +856,7 @@ namespace SolitaireSummit.Core
                 var tile = new TileInstance(nextId, deck[slot])
                 {
                     BoardSlot = slot,
+                    DealtToBoard = true,
                     InDrawPile = false
                 };
                 _tilesById.Add(nextId, tile);
@@ -591,6 +898,7 @@ namespace SolitaireSummit.Core
                 var tile = new TileInstance(nextId, tileOrder[slot])
                 {
                     BoardSlot = slot,
+                    DealtToBoard = true,
                     InDrawPile = false
                 };
                 _tilesById.Add(nextId, tile);
@@ -717,7 +1025,7 @@ namespace SolitaireSummit.Core
         private void IncrementPyramidRemovedIfApplicable(int tileId)
         {
             var tile = RequireTile(tileId);
-            if (!tile.IsRemoved && tile.BoardSlot.HasValue)
+            if (!tile.IsRemoved && tile.DealtToBoard)
             {
                 PyramidRemovedCount++;
             }
@@ -725,7 +1033,7 @@ namespace SolitaireSummit.Core
 
         private void ApplyCompletionBonusesIfNeeded()
         {
-            if (!GameFinalized && IsBoardCleared())
+            if (AutoFinalizeOnClear && !GameFinalized && IsBoardCleared())
             {
                 FinalizeScore(RemainingSeconds);
             }

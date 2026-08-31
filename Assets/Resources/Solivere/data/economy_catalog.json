@@ -1,0 +1,294 @@
+{
+    "version": 6,
+    "maxLives": 5,
+    "lifeRegenMinutes": 20,
+    "startingLives": 5,
+    "startingCoins": 1000,
+    "lifePack": {
+        "id": "life_pack",
+        "size": 5,
+        "coinPrice": 500,
+        "canBuyOnHome": true,
+        "canBuyInRound": false
+    },
+    "targetCoins": {
+        "coinsForBeatingTarget": 50,
+        "scoreOveragePerCoin": 25
+    },
+    "oneTimeRewards": [
+        {
+            "id": "tutorial.complete",
+            "coins": 200,
+            "boosters": []
+        }
+    ],
+    "boosters": [
+        {
+            "id": "booster.auto_complete",
+            "kind": 0,
+            "displayName": "Auto Complete",
+            "coinPrice": 200,
+            "startingCount": 1,
+            "effectValue": 1,
+            "canBuyOnHome": true,
+            "canBuyInRound": true,
+            "canBuyOnTimeout": false,
+            "canBuyWhenStuck": true
+        },
+        {
+            "id": "booster.streak_boost",
+            "kind": 1,
+            "displayName": "Streak Boost",
+            "coinPrice": 200,
+            "startingCount": 1,
+            "effectValue": 25,
+            "canBuyOnHome": true,
+            "canBuyInRound": true,
+            "canBuyOnTimeout": false,
+            "canBuyWhenStuck": true
+        },
+        {
+            "id": "booster.pyramid_shuffle",
+            "kind": 2,
+            "displayName": "Shuffle",
+            "coinPrice": 200,
+            "startingCount": 1,
+            "effectValue": 1,
+            "canBuyOnHome": true,
+            "canBuyInRound": true,
+            "canBuyOnTimeout": false,
+            "canBuyWhenStuck": true
+        },
+        {
+            "id": "booster.time_boost",
+            "kind": 3,
+            "displayName": "Time Boost",
+            "coinPrice": 200,
+            "startingCount": 1,
+            "effectValue": 30,
+            "canBuyOnHome": true,
+            "canBuyInRound": true,
+            "canBuyOnTimeout": true,
+            "canBuyWhenStuck": true
+        }
+    ],
+    "storeOffers": [
+        {
+            "id": "store.starter_pack",
+            "displayName": "Starter Kit",
+            "subtitle": "Coins, lives, boosters",
+            "section": 0,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 499,
+            "iapProductId": "com.nicholasbaker.solitairesummit.bundle.kit",
+            "oneTime": true,
+            "featured": true,
+            "billingPeriod": 0,
+            "grants": {
+                "coins": 2000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 2
+                    },
+                    {
+                        "kind": 1,
+                        "count": 2
+                    },
+                    {
+                        "kind": 2,
+                        "count": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "store.bundle.satchel",
+            "displayName": "Value Kit",
+            "subtitle": "Coins, lives, boosters",
+            "section": 5,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 999,
+            "iapProductId": "com.nicholasbaker.solitairesummit.bundle.satchel",
+            "oneTime": false,
+            "featured": false,
+            "billingPeriod": 0,
+            "grants": {
+                "coins": 5000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 5
+                    },
+                    {
+                        "kind": 1,
+                        "count": 5
+                    },
+                    {
+                        "kind": 2,
+                        "count": 5
+                    }
+                ]
+            }
+        },
+        {
+            "id": "store.bundle.case",
+            "displayName": "Premium Kit",
+            "subtitle": "Coins, lives, boosters",
+            "section": 5,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 1999,
+            "iapProductId": "com.nicholasbaker.solitairesummit.bundle.case",
+            "oneTime": false,
+            "featured": false,
+            "billingPeriod": 0,
+            "grants": {
+                "coins": 20000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 10
+                    },
+                    {
+                        "kind": 1,
+                        "count": 10
+                    },
+                    {
+                        "kind": 2,
+                        "count": 10
+                    }
+                ]
+            }
+        },
+        {
+            "id": "store.bundle.trunk",
+            "displayName": "Deluxe Kit",
+            "subtitle": "Coins, lives, boosters",
+            "section": 5,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 4499,
+            "iapProductId": "com.nicholasbaker.solitairesummit.bundle.trunk",
+            "oneTime": false,
+            "featured": false,
+            "billingPeriod": 0,
+            "grants": {
+                "coins": 55000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 12
+                    },
+                    {
+                        "kind": 1,
+                        "count": 12
+                    },
+                    {
+                        "kind": 2,
+                        "count": 12
+                    }
+                ]
+            }
+        },
+        {
+            "id": "store.bundle.strongbox",
+            "displayName": "Ultimate Kit",
+            "subtitle": "Coins, lives, boosters",
+            "section": 5,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 7999,
+            "iapProductId": "com.nicholasbaker.solitairesummit.bundle.strongbox",
+            "oneTime": false,
+            "featured": false,
+            "billingPeriod": 0,
+            "grants": {
+                "coins": 100000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 15
+                    },
+                    {
+                        "kind": 1,
+                        "count": 15
+                    },
+                    {
+                        "kind": 2,
+                        "count": 15
+                    }
+                ]
+            }
+        },
+        {
+            "id": "store.weekly.pass",
+            "displayName": "Weekly Pass",
+            "subtitle": "Every week",
+            "section": 6,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 199,
+            "iapProductId": "com.nicholasbaker.solitairesummit.weekly.pass",
+            "oneTime": false,
+            "featured": false,
+            "billingPeriod": 1,
+            "grants": {
+                "coins": 1000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 1
+                    },
+                    {
+                        "kind": 1,
+                        "count": 1
+                    },
+                    {
+                        "kind": 2,
+                        "count": 1
+                    }
+                ]
+            }
+        },
+        {
+            "id": "store.weekly.club",
+            "displayName": "Weekly Club",
+            "subtitle": "Every week",
+            "section": 6,
+            "priceKind": 1,
+            "coinPrice": 0,
+            "usdCents": 499,
+            "iapProductId": "com.nicholasbaker.solitairesummit.weekly.club",
+            "oneTime": false,
+            "featured": false,
+            "billingPeriod": 1,
+            "grants": {
+                "coins": 3000,
+                "lives": 5,
+                "boosters": [
+                    {
+                        "kind": 0,
+                        "count": 3
+                    },
+                    {
+                        "kind": 1,
+                        "count": 3
+                    },
+                    {
+                        "kind": 2,
+                        "count": 3
+                    }
+                ]
+            }
+        }
+    ]
+}

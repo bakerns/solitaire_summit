@@ -98,6 +98,7 @@ namespace SolitaireSummit.Core
         public int StockMatchDependencies { get; }
         public int DeepBoardMatchDependencies { get; }
         public int EstimatedTargetScore { get; }
+        public double PeakDifficultyScore => DifficultyScore;
         public IReadOnlyList<string> Notes { get; }
     }
 }

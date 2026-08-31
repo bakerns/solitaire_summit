@@ -276,7 +276,7 @@ namespace SolitaireSummit.Core
             return Math.Max(config.Scoring.MatchPoints, ceiling - reserve);
         }
 
-        private static PuzzleDifficultyTier TierForScore(double score)
+        public static PuzzleDifficultyTier TierForScore(double score)
         {
             if (score < 18)
             {

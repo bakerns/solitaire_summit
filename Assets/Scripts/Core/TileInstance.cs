@@ -12,6 +12,7 @@ namespace SolitaireSummit.Core
         public TileDef Definition { get; }
         public bool IsRemoved { get; internal set; }
         public int? BoardSlot { get; internal set; }
+        public bool DealtToBoard { get; internal set; }
         public bool InHold { get; internal set; }
         public bool InDrawPile { get; internal set; }
     }

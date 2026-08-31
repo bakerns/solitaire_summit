@@ -13,5 +13,8 @@ namespace SolitaireSummit.Core
         public int StonesRemaining;
         public int CompletionBonus;
         public int TimeBonus;
+        public int PeakStreak;
+        public int MatchCount;
+        public int RedrawCount;
     }
 }

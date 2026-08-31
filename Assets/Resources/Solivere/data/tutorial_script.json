@@ -1,0 +1,109 @@
+{
+    "version": 1,
+    "completionRewardId": "tutorial.complete",
+    "puzzle": {
+        "rowCounts": [1, 2],
+        "drawPileCount": 2,
+        "drawCount": 1,
+        "timerLengthSeconds": 180,
+        "tiles": [
+            { "shape": "star", "state": 2 },
+            { "shape": "heart", "state": 0 },
+            { "shape": "heart", "state": 1 },
+            { "shape": "club", "state": 0 },
+            { "shape": "club", "state": 1 }
+        ]
+    },
+    "steps": [
+        {
+            "id": "welcome.objective",
+            "title": "WELCOME TO THE SUMMIT",
+            "body": "Clear the pyramid before time runs out. Beat the target score to climb.",
+            "requiredAction": 0,
+            "highlight": 0,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "rules.match",
+            "title": "MATCH HALVES",
+            "body": "Pair the same shape — a left half with a right half. Only uncovered tiles can be matched.",
+            "requiredAction": 0,
+            "highlight": 1,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "play.match",
+            "title": "MAKE A MATCH",
+            "body": "Match the two free hearts.",
+            "requiredAction": 1,
+            "highlight": 1,
+            "requiredTileId": 2,
+            "requiredOtherTileId": 3
+        },
+        {
+            "id": "rules.complete",
+            "title": "WHOLE TILES",
+            "body": "A complete tile is already a full shape. Clear it on its own when it is free.",
+            "requiredAction": 0,
+            "highlight": 1,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "play.complete",
+            "title": "CLEAR THE STAR",
+            "body": "The star is free. Clear it.",
+            "requiredAction": 4,
+            "highlight": 1,
+            "requiredTileId": 1,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "rules.draw",
+            "title": "DRAW",
+            "body": "When you need a new tile, draw from the pile. Drawing breaks your streak.",
+            "requiredAction": 0,
+            "highlight": 2,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "play.draw",
+            "title": "DRAW A TILE",
+            "body": "Draw from the pile.",
+            "requiredAction": 2,
+            "highlight": 2,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "rules.hold",
+            "title": "HOLD",
+            "body": "Park one tile in Hold to save it for a later match.",
+            "requiredAction": 0,
+            "highlight": 3,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "tips.score",
+            "title": "SCORE MORE",
+            "body": "Chain matches without drawing to grow a streak. Avoid recycling the draw pile — it costs points. Clear the pyramid with time left for a big finish bonus.",
+            "requiredAction": 0,
+            "highlight": 5,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        },
+        {
+            "id": "done",
+            "title": "YOU'RE READY",
+            "body": "Climb the map. You need a life to start a level. A failed climb costs a life. Daily is one puzzle per day.",
+            "requiredAction": 0,
+            "highlight": 0,
+            "requiredTileId": 0,
+            "requiredOtherTileId": 0
+        }
+    ]
+}
