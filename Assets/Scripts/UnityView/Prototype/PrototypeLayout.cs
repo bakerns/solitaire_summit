@@ -29,7 +29,7 @@ namespace SolitaireSummit.UnityView.Prototype
         public int HorizontalGap { get; }
         public int[] RowLeftEdges { get; }
         public float WorldUnitsPerPixel { get; }
-        public bool IsValid => ViewportWidth > 0 && TileLaneWidth > 0 && HorizontalGap > 0 && RowLeftEdges != null;
+        public bool IsValid => ViewportWidth > 0 && TileLaneWidth > 0 && HorizontalGap >= 0 && RowLeftEdges != null;
     }
 
     public readonly struct PrototypeLayout
@@ -48,11 +48,13 @@ namespace SolitaireSummit.UnityView.Prototype
             Vector3 settingsButtonPosition,
             Vector3 dividerPosition,
             Vector3[] fanPositions,
+            Vector3[] boosterPositions,
             Rect hudZone,
             Rect pyramidZone,
             Rect wasteFanZone,
             Rect controlsZone,
             Rect undoZone,
+            Rect boosterTrayZone,
             float tileWidth,
             float tileVisualWidth,
             float tileHeight,
@@ -76,11 +78,13 @@ namespace SolitaireSummit.UnityView.Prototype
             SettingsButtonPosition = settingsButtonPosition;
             DividerPosition = dividerPosition;
             FanPositions = fanPositions;
+            BoosterPositions = boosterPositions;
             HudZone = hudZone;
             PyramidZone = pyramidZone;
             WasteFanZone = wasteFanZone;
             ControlsZone = controlsZone;
             UndoZone = undoZone;
+            BoosterTrayZone = boosterTrayZone;
             TileWidth = tileWidth;
             TileVisualWidth = tileVisualWidth;
             TileHeight = tileHeight;
@@ -105,11 +109,13 @@ namespace SolitaireSummit.UnityView.Prototype
         public Vector3 SettingsButtonPosition { get; }
         public Vector3 DividerPosition { get; }
         public Vector3[] FanPositions { get; }
+        public Vector3[] BoosterPositions { get; }
         public Rect HudZone { get; }
         public Rect PyramidZone { get; }
         public Rect WasteFanZone { get; }
         public Rect ControlsZone { get; }
         public Rect UndoZone { get; }
+        public Rect BoosterTrayZone { get; }
         public float TileWidth { get; }
         public float TileVisualWidth { get; }
         public float TileHeight { get; }
@@ -141,14 +147,24 @@ namespace SolitaireSummit.UnityView.Prototype
             return BoundsAround(FanPositions, TileWidth, TileHeight);
         }
 
+        public float DrawHoldCabinWidth => PrototypeVisualMetrics.DrawHoldCabinWidthFor(TileWidth);
+        public float DrawHoldCabinHeight => PrototypeVisualMetrics.DrawHoldCabinHeightFor(TileWidth);
+        public float DrawHoldWellWidth => PrototypeVisualMetrics.DrawHoldWellWidthFor(TileWidth);
+        public float DrawHoldWellHeight => PrototypeVisualMetrics.DrawHoldWellHeightFor(TileWidth);
+        public float DrawHoldWellOffsetY => PrototypeVisualMetrics.DrawHoldWellOffsetYFor(TileWidth);
+
+        public Vector3 DrawCabinPosition => DrawPosition + new Vector3(0f, DrawHoldWellOffsetY, 0f);
+
+        public Vector3 HoldCabinPosition => HoldPosition + new Vector3(0f, DrawHoldWellOffsetY, 0f);
+
         public Rect DrawBounds()
         {
-            return BoundsAround(DrawPosition, TileWidth, TileHeight);
+            return BoundsAround(DrawCabinPosition, DrawHoldCabinWidth, DrawHoldCabinHeight);
         }
 
         public Rect HoldBounds()
         {
-            return BoundsAround(HoldPosition, TileWidth, TileHeight);
+            return BoundsAround(HoldCabinPosition, DrawHoldCabinWidth, DrawHoldCabinHeight);
         }
 
         public Rect ProgressBounds()
@@ -214,32 +230,26 @@ namespace SolitaireSummit.UnityView.Prototype
             var left = safe.xMin;
             var right = safe.xMax;
 
-            var timer = new Vector3(0f, top - worldHeight * 0.098f, 0f);
-            var score = new Vector3(0f, top - worldHeight * 0.142f, 0f);
-            var divider = new Vector3(0f, top - worldHeight * 0.160f, 0f);
-            var message = new Vector3(0f, top - worldHeight * 0.162f, 0f);
+            var timerHeight = PrototypeVisualMetrics.TimerPlaqueHeight;
+            var timer = new Vector3(0f, top - PrototypeVisualMetrics.HudTopSafeInset - timerHeight * 0.5f, 0f);
+            var timerBottom = timer.y - timerHeight * 0.5f;
+            var divider = new Vector3(
+                0f,
+                timerBottom - PrototypeVisualMetrics.HudTimerToProgressGap - PrototypeVisualMetrics.ProgressBarTrackHeight * 0.5f,
+                0f);
+            var score = new Vector3(0f, divider.y + 0.005f, 0f);
+            var message = new Vector3(0f, divider.y - PrototypeVisualMetrics.ProgressBarTrackHeight * 0.55f, 0f);
 
-            const float endButtonHalfWidth = 1.18f;
-            const float settingsButtonHalfWidth = 1.42f;
-            var hudButtonOuterMargin = Mathf.Max(0.22f, worldWidth * 0.035f);
-            var hudButtonY = top - worldHeight * 0.106f;
-            var end = new Vector3(left + hudButtonOuterMargin + endButtonHalfWidth, hudButtonY, 0f);
-            var settings = new Vector3(right - hudButtonOuterMargin - settingsButtonHalfWidth, hudButtonY, 0f);
+            var hudButtonOuterMargin = Mathf.Max(0.18f, worldWidth * 0.028f);
+            var endCabinHalfWidth = PrototypeVisualMetrics.EndCabinSize.x * 0.5f;
+            var settingsHalfWidth = PrototypeVisualMetrics.SettingsButtonSize.x * 0.5f;
+            var hudButtonY = timer.y;
+            var end = new Vector3(left + hudButtonOuterMargin + endCabinHalfWidth, hudButtonY, 0f);
+            var settings = new Vector3(right - hudButtonOuterMargin - settingsHalfWidth, hudButtonY, 0f);
 
-            var controlsY = bottom + worldHeight * 0.116f;
-            var sideInset = Mathf.Max(1.48f, worldWidth * 0.155f);
-            var draw = new Vector3(left + sideInset, controlsY, 0f);
-            var hold = new Vector3(right - sideInset, controlsY, 0f);
-            var undo = new Vector3(0f, bottom + worldHeight * 0.05f, 0f);
-
-            var labelY = controlsY + worldHeight * 0.075f;
-            var drawLabel = new Vector3(draw.x, labelY, 0f);
-            var holdLabel = new Vector3(hold.x, labelY, 0f);
-
-            var controlsTopY = labelY + 0.34f;
-            var hudBottomY = Mathf.Max(divider.y + 0.25f, top - worldHeight * 0.235f);
-            var playfieldTopY = hudBottomY + worldHeight * 0.025f;
-            var pyramidTopY = Mathf.Min(playfieldTopY, top - worldHeight * 0.20f);
+            var hudBottomY = divider.y - PrototypeVisualMetrics.ProgressBarTrackHeight * 0.5f - 0.18f;
+            var playfieldTopY = hudBottomY;
+            var pyramidTopY = playfieldTopY;
             const float fanGap = PrototypeVisualMetrics.PyramidToWasteFanGap;
             var controlsGap = Mathf.Max(0.16f, worldHeight * 0.008f);
 
@@ -247,7 +257,7 @@ namespace SolitaireSummit.UnityView.Prototype
             var tileWidth = Mathf.Max(0.78f, tileWidthByWidth);
             var tileVisualWidth = tileWidth;
             var tileHeight = tileWidth * PrototypeVisualMetrics.TileAspect;
-            var horizontalGap = Mathf.Max(0.01f, (worldWidth - board.MaxRowCount * tileWidth) / (board.MaxRowCount + 1));
+            var horizontalGap = Mathf.Max(0f, (worldWidth - board.MaxRowCount * tileWidth) / Mathf.Max(1, board.MaxRowCount - 1));
             var rowLeftEdges = default(float[]);
             var pixelMetrics = default(PrototypePixelLayoutMetrics);
             if (viewportPixelWidth > 0)
@@ -280,12 +290,51 @@ namespace SolitaireSummit.UnityView.Prototype
                     worldUnitsPerPixel);
             }
 
+            var cabinWidth = PrototypeVisualMetrics.DrawHoldCabinWidthFor(tileWidth);
+            var cabinHeight = PrototypeVisualMetrics.DrawHoldCabinHeightFor(tileWidth);
+            var wellOffsetY = PrototypeVisualMetrics.DrawHoldWellOffsetYFor(tileWidth);
+            var cabinExtentBelowWell = cabinHeight * 0.5f - wellOffsetY;
+            var boosterBottomPad = Mathf.Max(
+                PrototypeVisualMetrics.PlayBoosterTrayMinBottomPad,
+                worldHeight * PrototypeVisualMetrics.PlayBoosterTrayBottomPadAsHeight);
+            var boosterWellSize = PrototypeVisualMetrics.PlayBoosterWellSize;
+            var boosterY = bottom + boosterBottomPad + boosterWellSize.y * 0.5f;
+            var boosterWellTop = boosterY + boosterWellSize.y * 0.5f;
+            var undo = new Vector3(
+                0f,
+                boosterWellTop + PrototypeVisualMetrics.UndoAboveBoosterGap + PrototypeVisualMetrics.UndoButtonSize.y * 0.5f,
+                0f);
+            var undoTop = undo.y + PrototypeVisualMetrics.UndoButtonSize.y * 0.5f;
+            var controlsY = undoTop + PrototypeVisualMetrics.DrawHoldAboveUndoPad;
+            var sideInset = Mathf.Min(
+                cabinWidth * 0.5f + PrototypeVisualMetrics.DrawHoldEdgePad,
+                worldWidth * 0.5f - 0.02f);
+            var draw = new Vector3(left + sideInset, controlsY, 0f);
+            var hold = new Vector3(right - sideInset, controlsY, 0f);
+            var boosterPositions = new Vector3[PrototypeVisualMetrics.PlayBoosterSlotCount];
+            var boosterMid = (boosterPositions.Length - 1) * 0.5f;
+            for (var i = 0; i < boosterPositions.Length; i++)
+            {
+                boosterPositions[i] = new Vector3(
+                    (i - boosterMid) * PrototypeVisualMetrics.PlayBoosterSlotSpacing,
+                    boosterY,
+                    0f);
+            }
+
+            var cabinTopY = controlsY + wellOffsetY + cabinHeight * 0.5f;
+            var cabinBottomY = controlsY - cabinExtentBelowWell;
+            var labelY = cabinTopY + PrototypeVisualMetrics.DrawHoldLabelGap;
+            var drawLabel = new Vector3(draw.x, labelY, 0f);
+            var holdLabel = new Vector3(hold.x, labelY, 0f);
+            var controlsTopY = labelY + PrototypeVisualMetrics.DrawHoldLabelSize * 0.5f + 0.03f;
+
             var colSpacing = tileWidth + horizontalGap;
             var pyramidStartY = pyramidTopY - tileHeight * 0.5f;
             var lowestPyramidCenterY = controlsTopY + controlsGap + tileHeight * (1.5f + PrototypeVisualMetrics.FanDropAsTileHeight) + fanGap;
-            var rowSpacing = board.RowCount > 1
+            var fillRowSpacing = board.RowCount > 1
                 ? Mathf.Max(0.01f, (pyramidStartY - lowestPyramidCenterY) / (board.RowCount - 1))
                 : 0f;
+            var rowSpacing = fillRowSpacing * PrototypeVisualMetrics.PyramidFillSpacingScale;
             var pyramidBottomY = pyramidStartY - (board.RowCount - 1) * rowSpacing;
 
             var fanSpread = tileWidth * PrototypeVisualMetrics.FanSpreadAsTileWidth;
@@ -308,8 +357,15 @@ namespace SolitaireSummit.UnityView.Prototype
             var hudZone = Rect.MinMaxRect(left, hudBottomY, right, top);
             var pyramidZone = Rect.MinMaxRect(left, fanBounds.yMax + fanGap, right, playfieldTopY);
             var wasteFanZone = Rect.MinMaxRect(left, controlsTopY, right, pyramidBounds.yMin - fanGap);
-            var controlsZone = Rect.MinMaxRect(left, bottom + worldHeight * 0.055f, right, controlsTopY);
-            var undoZone = Rect.MinMaxRect(left, bottom, right, controlsZone.yMin);
+            var undoBottom = undo.y - PrototypeVisualMetrics.UndoButtonSize.y * 0.5f;
+            var controlsZoneBottom = Mathf.Min(cabinBottomY - 0.04f, undoBottom - 0.04f);
+            var controlsZone = Rect.MinMaxRect(left, controlsZoneBottom, right, controlsTopY);
+            var boosterTrayZone = Rect.MinMaxRect(
+                left,
+                boosterY - boosterWellSize.y * 0.5f - 0.04f,
+                right,
+                boosterY + boosterWellSize.y * 0.5f + 0.04f);
+            var undoZone = Rect.MinMaxRect(left, bottom, right, Mathf.Min(controlsZone.yMin, boosterTrayZone.yMin));
 
             return new PrototypeLayout(
                 safe,
@@ -325,11 +381,13 @@ namespace SolitaireSummit.UnityView.Prototype
                 settings,
                 divider,
                 fan,
+                boosterPositions,
                 hudZone,
                 pyramidZone,
                 wasteFanZone,
                 controlsZone,
                 undoZone,
+                boosterTrayZone,
                 tileWidth,
                 tileVisualWidth,
                 tileHeight,

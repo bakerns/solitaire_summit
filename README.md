@@ -1,4 +1,4 @@
-# SolitaireSummit
+# Solivere
 
 A Unity solitaire-adjacent tile matching game.
 
@@ -7,7 +7,7 @@ A Unity solitaire-adjacent tile matching game.
 Codex should work from this project root:
 
 ```text
-/Users/nicholasbaker/SolitaireSummit
+/Users/nicholasbaker/Solivere
 ```
 
 Keep core rules independent from Unity scene objects so they can be tested quickly. Unity-specific scripts should handle presentation, input, animation, audio, and scene wiring.

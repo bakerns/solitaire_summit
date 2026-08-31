@@ -1,0 +1,21 @@
+{
+  "name": "Solivere.PlayModeTests",
+  "rootNamespace": "SolitaireSummit.Tests.PlayMode",
+  "references": [
+    "Solivere.Core",
+    "Solivere.UnityView.Prototype",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+    "name": "Solivere.Editor",
+    "rootNamespace": "SolitaireSummit.Editor",
+    "references": [
+        "Solivere.Core",
+        "Solivere.UnityView.Prototype"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}

@@ -2,11 +2,11 @@
 
 This is a Unity solitaire-adjacent tile matching game. Existing game logic may arrive from Lua and should be migrated carefully into testable C#.
 
-Product direction: portrait-mobile timed skill-game rounds with Standard mode first. Long-term progression should be level-based, but the visual style should not mimic Candy Crush or Royal Match.
+Product direction: portrait-mobile timed skill-game rounds with Standard mode first. The product name is **Solivere**. Visual direction is a contemporary traditional solitaire table: saturated felt (lime to forest), ivory/gold/ink chrome, Playrix *craft* (crisp, one light, color that pops) with hyper-casual *play* (candy enamel gold, not jewelry) and Solitaire *restraint* (cards, gold, and life carry the wheel — no candy worlds, no snow). All player-facing color, radius, and lighting come from `SolivereTheme`. Do not mimic Candy Crush worlds or mix unrelated art packs.
 
 ## Project Shape
 
-- This Unity project lives at `/Users/nicholasbaker/SolitaireSummit`.
+- This Unity project lives at `/Users/nicholasbaker/Solivere`.
 - The original Solar2D/Corona Lua project lives at `/Users/nicholasbaker/Lua/solitaire_summit`.
 - Keep legacy Lua reference code under `LegacyLua/`.
 - Keep pure game rules under `Assets/Scripts/Core/`.
@@ -39,8 +39,9 @@ Product direction: portrait-mobile timed skill-game rounds with Standard mode fi
 ## Migration Notes
 
 - Treat `/Users/nicholasbaker/Lua/solitaire_summit` as the behavior reference unless the user says a rule should change.
-- Treat current PNG assets as references for sharper regenerated 2D art, not necessarily final assets.
-- Prefer procedural Unity animation over exported frame sequences.
+- Treat current PNG assets as references until they are rebuilt from `SolivereTheme`. Do not add new illustrated PNGs that leave the locked palette.
+- Prefer manufactured Unity UI (theme sprites, enamel text) over one-off exported frames.
+- Illustrated kit and mint rules: `Docs/SolivereKitSpec.md`.
 - When porting Lua, first identify data structures, board coordinates, tile identity, match predicates, and win/loss conditions.
 - Add focused C# tests around the Lua behavior before wiring into Unity views.
 - Keep migrated names close to the Lua source until the behavior is stable, then clean up names only when it improves clarity.

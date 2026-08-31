@@ -1,0 +1,22 @@
+{
+  "name": "Solivere.EditModeTests",
+  "rootNamespace": "SolitaireSummit.Tests.EditMode",
+  "references": [
+    "Solivere.Core",
+    "Solivere.UnityView.Prototype"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}

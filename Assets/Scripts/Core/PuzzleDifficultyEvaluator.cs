@@ -7,6 +7,21 @@ namespace SolitaireSummit.Core
     public static class PuzzleDifficultyEvaluator
     {
         private const int MaxGreedyRedraws = 2;
+        private const int TypicalRolloutCount = 12;
+        private const int TypicalTopMoveCount = 4;
+        private const double TypicalTemperature = 6.0;
+        private const double TypicalImpulseDrawChance = 0.10;
+        private const double HeuristicScoreWeight = 0.45;
+        private const double FailRateScoreWeight = 0.55;
+        private const int TypicalUndoBudget = 3;
+        private const double TypicalSkipBestChance = 0.12;
+        private const double TypicalHoldChance = 0.08;
+        private const double SecondsPerUndo = 2.5;
+        private const double SecondsPerHold = 2.0;
+        private const int TypicalTimeBoostSeconds = 30;
+        private const double SecondsPerMove = 3.0;
+        private const double SecondsPerDraw = 1.0;
+        private const double SecondsPerRedraw = 1.5;
 
         public static PuzzleDifficultyReport AnalyzeStandard(object seed)
         {
@@ -44,6 +59,7 @@ namespace SolitaireSummit.Core
             var stockMatchDependencies = CountStockMatchDependencies(config, tileOrder);
             var deepBoardMatchDependencies = CountDeepBoardMatchDependencies(config, tileOrder);
             var skillSimulations = RunSkillSimulations(config, tileOrder);
+            var typicalRollouts = RunTypicalRollouts(config, tileOrder, seed);
             var noviceSimulation = FindSimulation(skillSimulations, PlayerSkillProfile.Novice);
             var skilledSimulation = FindSimulation(skillSimulations, PlayerSkillProfile.Skilled);
             var bestSimulation = skillSimulations.OrderByDescending(sim => sim.EstimatedFinalScore).First();
@@ -59,6 +75,20 @@ namespace SolitaireSummit.Core
             var score = CalculateScore(
                 config,
                 skilledSimulation,
+                typicalRollouts.Standard,
+                stopDecisionPressure,
+                skillScoreGap,
+                moveScarcity,
+                deadEndRisk,
+                redrawSensitivity,
+                initialAvailableActions,
+                initiallyBlockedMatches,
+                stockMatchDependencies,
+                deepBoardMatchDependencies);
+            var peakScore = CalculateScore(
+                config,
+                skilledSimulation,
+                typicalRollouts.Peak,
                 stopDecisionPressure,
                 skillScoreGap,
                 moveScarcity,
@@ -72,6 +102,9 @@ namespace SolitaireSummit.Core
             var targetScore = EstimateTargetScore(config, score, skilledSimulation, bestSimulation, scoreOpportunity);
             var notes = BuildNotes(
                 skilledSimulation,
+                typicalRollouts.Standard,
+                typicalRollouts.Peak,
+                typicalRollouts.TimeBoostedStandard,
                 stopDecisionPressure,
                 skillScoreGap,
                 moveScarcity,
@@ -87,6 +120,7 @@ namespace SolitaireSummit.Core
             return new PuzzleDifficultyReport(
                 seed,
                 score,
+                peakScore,
                 tier,
                 skilledSimulation.Solved,
                 skilledSimulation.Moves,
@@ -109,6 +143,11 @@ namespace SolitaireSummit.Core
                 redrawSensitivity,
                 lookaheadGain,
                 skillSimulations,
+                typicalRollouts.Standard,
+                typicalRollouts.Peak,
+                typicalRollouts.TimeBoostedStandard,
+                typicalRollouts.TimeBoostedPeak,
+                typicalRollouts.AverageUndos,
                 initialAvailableActions,
                 initiallyBlockedMatches,
                 stockMatchDependencies,
@@ -120,6 +159,7 @@ namespace SolitaireSummit.Core
         private static double CalculateScore(
             GameConfig config,
             PuzzleSkillSimulationReport simulation,
+            PuzzleRolloutSummary typicalRollouts,
             double stopDecisionPressure,
             int skillScoreGap,
             double moveScarcity,
@@ -140,20 +180,22 @@ namespace SolitaireSummit.Core
             var drawPressure = Clamp01(simulation.Draws / 24.0);
             var redrawPressure = Clamp01(simulation.Redraws / (double)MaxGreedyRedraws);
 
-            var score = 5.0;
-            score += openingPressure * 12.0;
-            score += blockedPressure * 10.0;
-            score += stockPressure * 13.0;
-            score += deepBoardPressure * 11.0;
-            score += drawPressure * 9.0;
-            score += redrawPressure * 7.0;
-            score += stopDecisionPressure * 14.0;
-            score += Clamp01(1.0 - boardClearRate) * 5.0;
-            score += Clamp01(skillScoreGap / 2500.0) * 8.0;
-            score += moveScarcity * 5.0;
-            score += deadEndRisk * 5.0;
-            score += redrawSensitivity * 4.0;
+            var heuristicScore = 5.0;
+            heuristicScore += openingPressure * 12.0;
+            heuristicScore += blockedPressure * 10.0;
+            heuristicScore += stockPressure * 13.0;
+            heuristicScore += deepBoardPressure * 11.0;
+            heuristicScore += drawPressure * 9.0;
+            heuristicScore += redrawPressure * 7.0;
+            heuristicScore += stopDecisionPressure * 14.0;
+            heuristicScore += Clamp01(1.0 - boardClearRate) * 5.0;
+            heuristicScore += Clamp01(skillScoreGap / 2500.0) * 8.0;
+            heuristicScore += moveScarcity * 5.0;
+            heuristicScore += deadEndRisk * 5.0;
+            heuristicScore += redrawSensitivity * 4.0;
 
+            var failScore = 10.0 + typicalRollouts.FailRate * 80.0;
+            var score = heuristicScore * HeuristicScoreWeight + failScore * FailRateScoreWeight;
             return Math.Round(Math.Max(1.0, Math.Min(100.0, score)), 2);
         }
 
@@ -303,6 +345,9 @@ namespace SolitaireSummit.Core
 
         private static IReadOnlyList<string> BuildNotes(
             PuzzleSkillSimulationReport simulation,
+            PuzzleRolloutSummary typicalRollouts,
+            PuzzleRolloutSummary peakTypicalRollouts,
+            PuzzleRolloutSummary timeBoostedTypicalRollouts,
             double stopDecisionPressure,
             int skillScoreGap,
             double moveScarcity,
@@ -371,6 +416,25 @@ namespace SolitaireSummit.Core
                 notes.Add("High skill-expression gap between novice and skilled play.");
             }
 
+            if (peakTypicalRollouts.TimeoutRate >= 0.5 &&
+                peakTypicalRollouts.TimeoutRate > typicalRollouts.TimeoutRate)
+            {
+                notes.Add("Typical rollouts often ran out of time on the peak 180s clock.");
+            }
+            else if (typicalRollouts.TimeoutRate >= 0.5)
+            {
+                notes.Add("Typical rollouts often ran out of time.");
+            }
+            else if (typicalRollouts.FailRate >= 0.5)
+            {
+                notes.Add("Typical rollouts often stalled before a full clear.");
+            }
+
+            if (typicalRollouts.FailRate - timeBoostedTypicalRollouts.FailRate >= 0.25)
+            {
+                notes.Add("A time boost would recover many typical failures.");
+            }
+
             if (!simulation.Solved)
             {
                 notes.Add(stopDecisionPressure >= 0.75
@@ -388,6 +452,11 @@ namespace SolitaireSummit.Core
 
         private static int CountAvailableActions(GameRound round)
         {
+            if (round.IsBoardCleared())
+            {
+                return 0;
+            }
+
             var tiles = round.Tiles.Where(tile => !tile.IsRemoved).ToList();
             var actions = tiles.Count(tile => tile.Definition.State == TileState.Complete && !round.IsBlocked(tile.Id));
             for (var i = 0; i < tiles.Count; i++)
@@ -534,12 +603,405 @@ namespace SolitaireSummit.Core
             throw new InvalidOperationException("Missing simulation profile: " + profile + ".");
         }
 
+        private static DualTypicalRollouts RunTypicalRollouts(
+            GameConfig config,
+            IReadOnlyList<TileDef> tileOrder,
+            object seed)
+        {
+            var rng = new LcgRng(MixRolloutSeed(seed, tileOrder));
+            var results = new TypicalRolloutResult[TypicalRolloutCount];
+            for (var i = 0; i < TypicalRolloutCount; i++)
+            {
+                results[i] = RunTypicalRollout(config, tileOrder, rng);
+            }
+
+            var standardTimer = Math.Max(0, config.TimerLengthSeconds);
+            var peakTimer = Math.Min(standardTimer, LevelProgressionCurve.PeakTimeLimitSeconds);
+            var undoTotal = 0;
+            for (var i = 0; i < results.Length; i++)
+            {
+                undoTotal += results[i].UndosUsed;
+            }
+
+            return new DualTypicalRollouts(
+                SummarizeTypicalRollouts(results, standardTimer),
+                SummarizeTypicalRollouts(results, peakTimer),
+                SummarizeTypicalRollouts(results, standardTimer + TypicalTimeBoostSeconds),
+                SummarizeTypicalRollouts(results, peakTimer + TypicalTimeBoostSeconds),
+                results.Length <= 0 ? 0 : undoTotal / (double)results.Length);
+        }
+
+        private static PuzzleRolloutSummary SummarizeTypicalRollouts(
+            TypicalRolloutResult[] results,
+            int timerLimit)
+        {
+            var scores = new int[results.Length];
+            var clearedCount = 0;
+            var timedOutCount = 0;
+            for (var i = 0; i < results.Length; i++)
+            {
+                var result = results[i];
+                var clearedInTime = result.Cleared && result.SpentSeconds <= timerLimit;
+                scores[i] = result.Score;
+                if (clearedInTime)
+                {
+                    clearedCount++;
+                }
+
+                if (!clearedInTime && result.SpentSeconds >= timerLimit)
+                {
+                    timedOutCount++;
+                }
+            }
+
+            Array.Sort(scores);
+            return new PuzzleRolloutSummary(
+                results.Length,
+                clearedCount,
+                timedOutCount,
+                Percentile(scores, 0.5),
+                Percentile(scores, 0.1));
+        }
+
+        private static TypicalRolloutResult RunTypicalRollout(
+            GameConfig config,
+            IReadOnlyList<TileDef> tileOrder,
+            LcgRng rng)
+        {
+            var round = GameRound.CreateFromTileOrder(config, tileOrder);
+            round.AutoFinalizeOnClear = false;
+            var moves = 0;
+            var draws = 0;
+            var redraws = 0;
+            var undosUsed = 0;
+            var safety = 0;
+            var spent = 0.0;
+            var timedOut = false;
+            var abortLimit = Math.Max(0, config.TimerLengthSeconds) + TypicalTimeBoostSeconds;
+
+            while (!round.IsBoardCleared() && safety++ < 500)
+            {
+                if (spent >= abortLimit)
+                {
+                    timedOut = true;
+                    break;
+                }
+
+                var availableActions = CountAvailableActions(round);
+                if (availableActions > 0 &&
+                    round.StockPile.Count > 0 &&
+                    rng.NextFloat() < TypicalImpulseDrawChance)
+                {
+                    round.Draw();
+                    draws++;
+                    spent += SecondsPerDraw;
+                    continue;
+                }
+
+                if (TryTypicalHold(round, rng))
+                {
+                    spent += SecondsPerHold;
+                    continue;
+                }
+
+                if (TryTypicalMove(round, rng, abortLimit, ref moves, ref undosUsed, ref spent))
+                {
+                    continue;
+                }
+
+                if (round.StockPile.Count > 0)
+                {
+                    round.Draw();
+                    draws++;
+                    spent += SecondsPerDraw;
+                    continue;
+                }
+
+                if (round.WastePile.Count > 0 && redraws < MaxGreedyRedraws)
+                {
+                    round.Draw();
+                    redraws++;
+                    spent += SecondsPerRedraw;
+                    continue;
+                }
+
+                break;
+            }
+
+            if (!round.IsBoardCleared() && spent >= abortLimit)
+            {
+                timedOut = true;
+            }
+
+            var remaining = Math.Max(0.0, Math.Max(0, config.TimerLengthSeconds) - spent);
+            round.FinalizeScore(remaining);
+            return new TypicalRolloutResult(round.IsBoardCleared(), timedOut, round.Scoring.Score, spent, undosUsed);
+        }
+
+        private static bool TryTypicalHold(GameRound round, LcgRng rng)
+        {
+            if (!round.Config.HoldEnabled ||
+                round.HoldTileId.HasValue ||
+                rng.NextFloat() >= TypicalHoldChance)
+            {
+                return false;
+            }
+
+            var tileId = ChooseHoldTile(round);
+            return tileId.HasValue && round.StoreHold(tileId.Value).Success;
+        }
+
+        private static int? ChooseHoldTile(GameRound round)
+        {
+            int? fallback = null;
+            foreach (var move in EnumerateMoves(round))
+            {
+                if (IsHoldableBoardTile(round, move.FirstTileId))
+                {
+                    return move.FirstTileId;
+                }
+
+                if (move.SecondTileId.HasValue && IsHoldableBoardTile(round, move.SecondTileId.Value))
+                {
+                    return move.SecondTileId.Value;
+                }
+            }
+
+            for (var i = 0; i < round.Tiles.Count; i++)
+            {
+                var tile = round.Tiles[i];
+                if (IsHoldableBoardTile(round, tile.Id))
+                {
+                    fallback = tile.Id;
+                    break;
+                }
+            }
+
+            return fallback;
+        }
+
+        private static bool IsHoldableBoardTile(GameRound round, int tileId)
+        {
+            var tile = round.GetTile(tileId);
+            return tile != null &&
+                   tile.BoardSlot.HasValue &&
+                   !tile.IsRemoved &&
+                   !tile.InHold &&
+                   tile.Definition.State != TileState.Complete &&
+                   !round.IsBlocked(tileId);
+        }
+
+        private static bool TryTypicalMove(
+            GameRound round,
+            LcgRng rng,
+            double abortLimit,
+            ref int moves,
+            ref int undosUsed,
+            ref double spent)
+        {
+            var taboo = new HashSet<int>();
+            for (var attempt = 0; attempt < TypicalUndoBudget + 1; attempt++)
+            {
+                if (spent >= abortLimit)
+                {
+                    return true;
+                }
+
+                var skipBest = rng.NextFloat() < TypicalSkipBestChance;
+                var move = SampleTypicalMove(round, rng, skipBest, taboo);
+                if (!move.HasValue)
+                {
+                    if (taboo.Count == 0)
+                    {
+                        return false;
+                    }
+
+                    taboo.Clear();
+                    continue;
+                }
+
+                var selected = move.Value;
+                var result = selected.SecondTileId.HasValue
+                    ? round.Match(selected.FirstTileId, selected.SecondTileId.Value)
+                    : round.ClearComplete(selected.FirstTileId);
+                if (!result.Success)
+                {
+                    taboo.Add(MoveKey(selected));
+                    continue;
+                }
+
+                moves++;
+                spent += SecondsPerMove;
+                if (round.IsBoardCleared() || spent >= abortLimit)
+                {
+                    return true;
+                }
+
+                if (!IsImmediateBrick(round) ||
+                    undosUsed >= TypicalUndoBudget ||
+                    !round.CanUndo)
+                {
+                    return true;
+                }
+
+                if (!round.Undo())
+                {
+                    return true;
+                }
+
+                moves--;
+                undosUsed++;
+                spent += SecondsPerUndo;
+                taboo.Add(MoveKey(selected));
+            }
+
+            return false;
+        }
+
+        private static bool IsImmediateBrick(GameRound round)
+        {
+            return CountAvailableActions(round) == 0 && round.StockPile.Count == 0;
+        }
+
+        private static CandidateMove? SampleTypicalMove(
+            GameRound round,
+            LcgRng rng,
+            bool skipBest,
+            HashSet<int> taboo)
+        {
+            var scored = new List<ScoredMove>();
+            foreach (var move in EnumerateMoves(round))
+            {
+                if (taboo != null && taboo.Contains(MoveKey(move)))
+                {
+                    continue;
+                }
+
+                scored.Add(new ScoredMove(move, ScoreTypicalMove(round, move)));
+            }
+
+            if (scored.Count == 0)
+            {
+                return null;
+            }
+
+            scored.Sort(CompareScoredMoves);
+            var start = skipBest && scored.Count > 1 ? 1 : 0;
+            var take = Math.Min(TypicalTopMoveCount, scored.Count - start);
+            if (take <= 0)
+            {
+                return scored[0].Move;
+            }
+
+            var maxScore = scored[start].Score;
+            var weightSum = 0.0;
+            var weights = new double[take];
+            for (var i = 0; i < take; i++)
+            {
+                weights[i] = Math.Exp((scored[start + i].Score - maxScore) / TypicalTemperature);
+                weightSum += weights[i];
+            }
+
+            var pick = rng.NextFloat() * weightSum;
+            var cumulative = 0.0;
+            for (var i = 0; i < take; i++)
+            {
+                cumulative += weights[i];
+                if (pick <= cumulative || i == take - 1)
+                {
+                    return scored[start + i].Move;
+                }
+            }
+
+            return scored[start].Move;
+        }
+
+        private static int MoveKey(CandidateMove move)
+        {
+            if (!move.SecondTileId.HasValue)
+            {
+                return move.FirstTileId;
+            }
+
+            var first = Math.Min(move.FirstTileId, move.SecondTileId.Value);
+            var second = Math.Max(move.FirstTileId, move.SecondTileId.Value);
+            return first * 1000 + second;
+        }
+
+        private static int CompareScoredMoves(ScoredMove left, ScoredMove right)
+        {
+            var scoreCompare = right.Score.CompareTo(left.Score);
+            if (scoreCompare != 0)
+            {
+                return scoreCompare;
+            }
+
+            return left.Move.SortKey.CompareTo(right.Move.SortKey);
+        }
+
+        private static long MixRolloutSeed(object seed, IReadOnlyList<TileDef> tileOrder)
+        {
+            long mixed;
+            if (seed != null)
+            {
+                mixed = LcgRng.NormalizeSeed(seed);
+            }
+            else
+            {
+                mixed = 1;
+                if (tileOrder != null)
+                {
+                    for (var i = 0; i < tileOrder.Count; i++)
+                    {
+                        var tile = tileOrder[i];
+                        mixed = MixString(mixed, tile.ShapeType);
+                        mixed = unchecked(mixed * 397) ^ (int)tile.State;
+                    }
+                }
+            }
+
+            mixed = unchecked(mixed * 1103515245L + 987654321L);
+            if (mixed <= 0)
+            {
+                mixed = Math.Abs(mixed - 1);
+            }
+
+            return mixed == 0 ? 1 : mixed;
+        }
+
+        private static long MixString(long mixed, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return mixed;
+            }
+
+            for (var i = 0; i < value.Length; i++)
+            {
+                mixed = unchecked(mixed * 397) ^ value[i];
+            }
+
+            return mixed;
+        }
+
+        private static int Percentile(int[] sortedAscending, double percentile)
+        {
+            if (sortedAscending == null || sortedAscending.Length == 0)
+            {
+                return 0;
+            }
+
+            var index = (int)Math.Round(Clamp01(percentile) * (sortedAscending.Length - 1));
+            return sortedAscending[index];
+        }
+
         private static PuzzleSkillSimulationReport RunSimulation(
             GameConfig config,
             IReadOnlyList<TileDef> tileOrder,
             PlayerSkillProfile profile)
         {
             var round = GameRound.CreateFromTileOrder(config, tileOrder);
+            round.AutoFinalizeOnClear = false;
             var moves = 0;
             var draws = 0;
             var redraws = 0;
@@ -645,6 +1107,11 @@ namespace SolitaireSummit.Core
 
         private static IEnumerable<CandidateMove> EnumerateMoves(GameRound round)
         {
+            if (round.IsBoardCleared())
+            {
+                yield break;
+            }
+
             var tiles = round.Tiles.Where(tile => !tile.IsRemoved).ToList();
             foreach (var tile in tiles)
             {
@@ -664,6 +1131,26 @@ namespace SolitaireSummit.Core
                     }
                 }
             }
+        }
+
+        private static double ScoreTypicalMove(GameRound round, CandidateMove move)
+        {
+            var first = round.GetTile(move.FirstTileId);
+            var second = move.SecondTileId.HasValue ? round.GetTile(move.SecondTileId.Value) : null;
+            var removesBoard = BoardDepth(round, first) >= 0 ? 1 : 0;
+            removesBoard += second != null && BoardDepth(round, second) >= 0 ? 1 : 0;
+            var deepestBoardDepth = Math.Max(BoardDepth(round, first), second != null ? BoardDepth(round, second) : -1);
+            var clearsComplete = second == null ? 1 : 0;
+            var usesWaste = IsWasteTile(round, first) || (second != null && IsWasteTile(round, second)) ? 1 : 0;
+            var partialTarget = second != null && round.IsPartiallyExposedForMatch(second.Id) ? 1 : 0;
+            var visibleUnlocks = EstimateVisibleUnlocks(round, move);
+            return 100.0 +
+                   removesBoard * 8.0 +
+                   deepestBoardDepth * 4.0 +
+                   clearsComplete * 6.0 +
+                   visibleUnlocks * 5.0 +
+                   partialTarget * 3.0 +
+                   usesWaste * 1.0;
         }
 
         private static double ScoreMove(GameRound round, CandidateMove move, PlayerSkillProfile profile)
@@ -755,6 +1242,64 @@ namespace SolitaireSummit.Core
             return unlocks;
         }
 
+        private static int EstimateVisibleUnlocks(GameRound round, CandidateMove move)
+        {
+            var unlocks = 0;
+            unlocks += EstimateVisibleUnlocksForTile(round, move.FirstTileId);
+            if (move.SecondTileId.HasValue)
+            {
+                unlocks += EstimateVisibleUnlocksForTile(round, move.SecondTileId.Value);
+            }
+
+            return unlocks;
+        }
+
+        private static int EstimateVisibleUnlocksForTile(GameRound round, int tileId)
+        {
+            var tile = round.GetTile(tileId);
+            if (tile == null || !tile.BoardSlot.HasValue)
+            {
+                return 0;
+            }
+
+            var slot = tile.BoardSlot.Value;
+            var obviousCover = 0;
+            var visibleFrees = 0;
+            for (var i = 0; i < round.Board.CoveredBySlots.Count; i++)
+            {
+                var coveringSlots = round.Board.CoveredBySlots[i];
+                var thisCovers = false;
+                for (var c = 0; c < coveringSlots.Length; c++)
+                {
+                    if (coveringSlots[c] == slot)
+                    {
+                        thisCovers = true;
+                        break;
+                    }
+                }
+
+                if (!thisCovers)
+                {
+                    continue;
+                }
+
+                obviousCover = 1;
+                var coverInfo = round.GetCoverInfoForSlot(i);
+                if (coverInfo.Count != 1 || coverInfo.SingleCoveringTileId != tileId)
+                {
+                    continue;
+                }
+
+                var buriedId = round.GetBoardTileAt(i);
+                if (buriedId.HasValue && round.IsPartiallyExposedForMatch(buriedId.Value))
+                {
+                    visibleFrees++;
+                }
+            }
+
+            return obviousCover + visibleFrees;
+        }
+
         private static int EstimateUnlocksForTile(GameRound round, int tileId)
         {
             var tile = round.GetTile(tileId);
@@ -805,7 +1350,7 @@ namespace SolitaireSummit.Core
 
         private static double EstimateRemainingSeconds(GameConfig config, int moves, int draws, int redraws)
         {
-            var spent = moves * 3.0 + draws * 1.0 + redraws * 1.5;
+            var spent = moves * SecondsPerMove + draws * SecondsPerDraw + redraws * SecondsPerRedraw;
             return Math.Max(0.0, config.TimerLengthSeconds - spent);
         }
 
@@ -831,6 +1376,59 @@ namespace SolitaireSummit.Core
             public int FirstTileId { get; }
             public int? SecondTileId { get; }
             public int SortKey { get; }
+        }
+
+        private readonly struct ScoredMove
+        {
+            public ScoredMove(CandidateMove move, double score)
+            {
+                Move = move;
+                Score = score;
+            }
+
+            public CandidateMove Move { get; }
+            public double Score { get; }
+        }
+
+        private readonly struct DualTypicalRollouts
+        {
+            public DualTypicalRollouts(
+                PuzzleRolloutSummary standard,
+                PuzzleRolloutSummary peak,
+                PuzzleRolloutSummary timeBoostedStandard,
+                PuzzleRolloutSummary timeBoostedPeak,
+                double averageUndos)
+            {
+                Standard = standard;
+                Peak = peak;
+                TimeBoostedStandard = timeBoostedStandard;
+                TimeBoostedPeak = timeBoostedPeak;
+                AverageUndos = averageUndos;
+            }
+
+            public PuzzleRolloutSummary Standard { get; }
+            public PuzzleRolloutSummary Peak { get; }
+            public PuzzleRolloutSummary TimeBoostedStandard { get; }
+            public PuzzleRolloutSummary TimeBoostedPeak { get; }
+            public double AverageUndos { get; }
+        }
+
+        private readonly struct TypicalRolloutResult
+        {
+            public TypicalRolloutResult(bool cleared, bool timedOut, int score, double spentSeconds, int undosUsed)
+            {
+                Cleared = cleared;
+                TimedOut = timedOut;
+                Score = score;
+                SpentSeconds = spentSeconds;
+                UndosUsed = undosUsed;
+            }
+
+            public bool Cleared { get; }
+            public bool TimedOut { get; }
+            public int Score { get; }
+            public double SpentSeconds { get; }
+            public int UndosUsed { get; }
         }
     }
 }

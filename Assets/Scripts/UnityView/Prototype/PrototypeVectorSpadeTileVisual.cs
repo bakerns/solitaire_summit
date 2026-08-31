@@ -11,7 +11,7 @@ namespace SolitaireSummit.UnityView.Prototype
         private Color[] _lightingColors;
         private MaterialPropertyBlock _propertyBlock;
         private const int TileCornerSegments = 32;
-        private const string TileBodyResourcePath = "SolitaireSummit/tile_body/summit_ivory_tile_base";
+        private const string TileBodyResourcePath = PrototypeSpriteFactory.TileBaseResource;
         private static Sprite _tileBodySprite;
         private int _lastSortingOrder = int.MinValue;
         private Color _lastTint = new Color(float.NaN, float.NaN, float.NaN, float.NaN);
@@ -31,7 +31,6 @@ namespace SolitaireSummit.UnityView.Prototype
             }
             else
             {
-                CreateRoundedLayer("Vector Domino Soft Shadow", tileWidth * 0.982f, tileHeight * 0.990f, 0.082f, new Color32(0, 14, 28, 86), new Vector3(0.030f, -0.058f, 0f), 0);
                 CreateRoundedLayerGradient("Vector Domino Thick Side", tileWidth * 0.998f, tileHeight * 1.006f, 0.086f, new Color32(215, 203, 173, 255), new Color32(124, 113, 88, 255), new Vector3(0.018f, -0.038f, 0f), 1);
                 CreateRoundedLayerGradient("Vector Domino Clean Face", tileWidth * 0.948f, tileHeight * 0.950f, 0.076f, new Color32(255, 255, 245, 255), new Color32(230, 224, 204, 255), new Vector3(-0.012f, 0.024f, 0f), 2);
                 CreateRoundedLayerGradient("Vector Domino Soft Highlight", tileWidth * 0.760f, tileHeight * 0.170f, 0.048f, new Color32(255, 255, 255, 94), new Color32(255, 255, 255, 0), new Vector3(-0.050f, tileHeight * 0.330f, 0f), 3);
@@ -120,7 +119,7 @@ namespace SolitaireSummit.UnityView.Prototype
 
             var global = blocked
                 ? new Color(0.72f, 0.74f, 0.78f, 1f)
-                : selected || dragging || matchTarget
+                : selected || dragging
                     ? new Color(1.12f, 1.10f, 1.02f, 1f)
                     : Color.white;
 
@@ -147,7 +146,15 @@ namespace SolitaireSummit.UnityView.Prototype
                         light = new Color(0.60f, 0.62f, 0.68f, 1f);
                     }
                 }
-                else if (selected || dragging || matchTarget)
+                else if (name.Contains("Rim"))
+                {
+                    light = dragging
+                        ? new Color(1.45f, 1.28f, 0.82f, 1f)
+                        : selected
+                            ? new Color(1.22f, 1.10f, 0.74f, 1f)
+                            : new Color(1.04f, 0.98f, 0.78f, 1f);
+                }
+                else if (selected || dragging)
                 {
                     if (name.Contains("Highlight"))
                     {
@@ -317,7 +324,7 @@ namespace SolitaireSummit.UnityView.Prototype
 
         private static Material ShapeBevelMaterial(Texture2D normalMap)
         {
-            var shader = Shader.Find("SolitaireSummit/Shape Bevel");
+            var shader = Shader.Find("Solivere/Shape Bevel");
             var material = shader == null
                 ? new Material(Shader.Find("Sprites/Default"))
                 : new Material(shader)
@@ -350,21 +357,7 @@ namespace SolitaireSummit.UnityView.Prototype
                 return _tileBodySprite;
             }
 
-            var texture = Resources.Load<Texture2D>(TileBodyResourcePath);
-            if (texture == null)
-            {
-                return null;
-            }
-
-            texture.filterMode = FilterMode.Bilinear;
-            texture.wrapMode = TextureWrapMode.Clamp;
-            _tileBodySprite = Sprite.Create(
-                texture,
-                new Rect(0f, 0f, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f),
-                256f,
-                0,
-                SpriteMeshType.FullRect);
+            _tileBodySprite = PrototypeSpriteFactory.LoadTileSprite(TileBodyResourcePath);
             return _tileBodySprite;
         }
 
@@ -379,7 +372,12 @@ namespace SolitaireSummit.UnityView.Prototype
 
         private static SymbolLayout SymbolLayoutFor(string shapeType, TileState state)
         {
-            return new SymbolLayout(1.00f, 0.000f, 0.000f, 0.900f, 0.820f);
+            return new SymbolLayout(
+                1.00f,
+                0.000f,
+                0.000f,
+                PrototypeVisualMetrics.TileSuitWidthFill,
+                PrototypeVisualMetrics.TileSuitHeightFill);
         }
 
         private readonly struct SymbolLayout

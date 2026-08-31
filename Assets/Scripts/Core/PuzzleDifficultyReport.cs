@@ -7,6 +7,7 @@ namespace SolitaireSummit.Core
         public PuzzleDifficultyReport(
             object seed,
             double difficultyScore,
+            double peakDifficultyScore,
             PuzzleDifficultyTier tier,
             bool greedySolved,
             int greedyMoves,
@@ -29,6 +30,11 @@ namespace SolitaireSummit.Core
             double redrawSensitivity,
             int lookaheadGain,
             IReadOnlyList<PuzzleSkillSimulationReport> skillSimulations,
+            PuzzleRolloutSummary typicalRollouts,
+            PuzzleRolloutSummary peakTypicalRollouts,
+            PuzzleRolloutSummary timeBoostedTypicalRollouts,
+            PuzzleRolloutSummary timeBoostedPeakTypicalRollouts,
+            double typicalAverageUndos,
             int initialAvailableActions,
             int initiallyBlockedMatches,
             int stockMatchDependencies,
@@ -38,6 +44,7 @@ namespace SolitaireSummit.Core
         {
             Seed = seed;
             DifficultyScore = difficultyScore;
+            PeakDifficultyScore = peakDifficultyScore;
             Tier = tier;
             GreedySolved = greedySolved;
             GreedyMoves = greedyMoves;
@@ -60,6 +67,11 @@ namespace SolitaireSummit.Core
             RedrawSensitivity = redrawSensitivity;
             LookaheadGain = lookaheadGain;
             SkillSimulations = skillSimulations;
+            TypicalRollouts = typicalRollouts;
+            PeakTypicalRollouts = peakTypicalRollouts;
+            TimeBoostedTypicalRollouts = timeBoostedTypicalRollouts;
+            TimeBoostedPeakTypicalRollouts = timeBoostedPeakTypicalRollouts;
+            TypicalAverageUndos = typicalAverageUndos;
             InitialAvailableActions = initialAvailableActions;
             InitiallyBlockedMatches = initiallyBlockedMatches;
             StockMatchDependencies = stockMatchDependencies;
@@ -70,6 +82,7 @@ namespace SolitaireSummit.Core
 
         public object Seed { get; }
         public double DifficultyScore { get; }
+        public double PeakDifficultyScore { get; }
         public PuzzleDifficultyTier Tier { get; }
         public bool GreedySolved { get; }
         public int GreedyMoves { get; }
@@ -93,12 +106,16 @@ namespace SolitaireSummit.Core
         public double RedrawSensitivity { get; }
         public int LookaheadGain { get; }
         public IReadOnlyList<PuzzleSkillSimulationReport> SkillSimulations { get; }
+        public PuzzleRolloutSummary TypicalRollouts { get; }
+        public PuzzleRolloutSummary PeakTypicalRollouts { get; }
+        public PuzzleRolloutSummary TimeBoostedTypicalRollouts { get; }
+        public PuzzleRolloutSummary TimeBoostedPeakTypicalRollouts { get; }
+        public double TypicalAverageUndos { get; }
         public int InitialAvailableActions { get; }
         public int InitiallyBlockedMatches { get; }
         public int StockMatchDependencies { get; }
         public int DeepBoardMatchDependencies { get; }
         public int EstimatedTargetScore { get; }
-        public double PeakDifficultyScore => DifficultyScore;
         public IReadOnlyList<string> Notes { get; }
     }
 }

@@ -11,19 +11,19 @@ namespace SolitaireSummit.Tests.PlayMode
     {
         private const int CaptureWidth = 430;
         private const int CaptureHeight = 932;
-        private SolitaireSummitPrototypeController _controller;
+        private SoliverePrototypeController _controller;
         private string _captureDirectory;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            foreach (var controller in Object.FindObjectsByType<SolitaireSummitPrototypeController>(FindObjectsInactive.Include))
+            foreach (var controller in Object.FindObjectsByType<SoliverePrototypeController>(FindObjectsInactive.Include))
             {
                 Object.Destroy(controller.gameObject);
             }
 
             var root = new GameObject("Visual QA Prototype Root");
-            _controller = root.AddComponent<SolitaireSummitPrototypeController>();
+            _controller = root.AddComponent<SoliverePrototypeController>();
 
             var projectRoot = Directory.GetParent(Application.dataPath).FullName;
             _captureDirectory = Path.Combine(projectRoot, "Docs", "VisualQA");
@@ -55,6 +55,7 @@ namespace SolitaireSummit.Tests.PlayMode
         {
             yield return Capture("01-home");
 
+            Click("Home Level Button");
             Click("Home Play Button");
             yield return new WaitForSeconds(0.85f);
             yield return Capture("02-gameplay");
@@ -70,12 +71,22 @@ namespace SolitaireSummit.Tests.PlayMode
             yield return Capture("04-end-confirm");
 
             Click("End Yes Button");
-            yield return new WaitForSeconds(1.45f);
-            yield return Capture("05-results-collapsed");
+            yield return new WaitUntil(() =>
+            {
+                foreach (var transform in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+                {
+                    if (transform.name == "Clear Celebration Skip")
+                    {
+                        var collider = transform.GetComponent<BoxCollider2D>();
+                        return collider != null && collider.enabled;
+                    }
+                }
 
-            Click("Breakdown Toggle Button");
-            yield return new WaitForSeconds(0.35f);
-            yield return Capture("06-results-expanded");
+                return false;
+            });
+            Click("Clear Celebration Skip");
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("05-results");
         }
 
         private IEnumerator Capture(string name)

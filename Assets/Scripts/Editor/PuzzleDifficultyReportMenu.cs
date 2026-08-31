@@ -11,7 +11,7 @@ namespace SolitaireSummit.EditorTools
         private const int DefaultSeedCount = 100;
         private const string OutputPath = "Docs/puzzle-difficulty-report.csv";
 
-        [MenuItem("SolitaireSummit/Analysis/Generate 100 Seed Difficulty Report")]
+        [MenuItem("Solivere/Analysis/Generate 100 Seed Difficulty Report")]
         public static void GenerateDefaultReport()
         {
             GenerateReport(OutputPath, DefaultSeedCount);
@@ -21,13 +21,14 @@ namespace SolitaireSummit.EditorTools
         {
             var config = GameConfig.Standard();
             var builder = new StringBuilder();
-            builder.AppendLine("seed,difficulty_score,tier,estimated_target_score,estimated_final_score,score_ceiling,score_opportunity,stop_decision_pressure,move_scarcity,dead_end_risk,redraw_sensitivity,streak_potential,lookahead_gain,novice_score,skilled_score,best_score,skill_gap,greedy_solved,greedy_clear_rate,greedy_moves,greedy_draws,greedy_redraws,greedy_score_before_final,initial_actions,blocked_matches,stock_dependencies,deep_board_dependencies,notes");
+            builder.AppendLine("seed,difficulty_score,peak_difficulty_score,tier,estimated_target_score,estimated_final_score,score_ceiling,score_opportunity,stop_decision_pressure,move_scarcity,dead_end_risk,redraw_sensitivity,streak_potential,lookahead_gain,novice_score,skilled_score,best_score,skill_gap,greedy_solved,greedy_clear_rate,greedy_moves,greedy_draws,greedy_redraws,greedy_score_before_final,typical_clear_rate,typical_timeout_rate,typical_fail_rate,typical_median_score,typical_p10_score,peak_typical_clear_rate,peak_typical_timeout_rate,peak_typical_fail_rate,time_boost_typical_fail_rate,time_boost_peak_typical_fail_rate,typical_average_undos,initial_actions,blocked_matches,stock_dependencies,deep_board_dependencies,notes");
 
             for (var seed = 1; seed <= seedCount; seed++)
             {
                 var report = PuzzleDifficultyEvaluator.Analyze(config, seed);
                 builder.Append(seed).Append(',');
                 builder.Append(report.DifficultyScore.ToString("0.##")).Append(',');
+                builder.Append(report.PeakDifficultyScore.ToString("0.##")).Append(',');
                 builder.Append(report.Tier).Append(',');
                 builder.Append(report.EstimatedTargetScore).Append(',');
                 builder.Append(report.EstimatedFinalScore).Append(',');
@@ -49,6 +50,17 @@ namespace SolitaireSummit.EditorTools
                 builder.Append(report.GreedyDraws).Append(',');
                 builder.Append(report.GreedyRedraws).Append(',');
                 builder.Append(report.GreedyScoreBeforeFinal).Append(',');
+                builder.Append(report.TypicalRollouts.ClearRate.ToString("0.###")).Append(',');
+                builder.Append(report.TypicalRollouts.TimeoutRate.ToString("0.###")).Append(',');
+                builder.Append(report.TypicalRollouts.FailRate.ToString("0.###")).Append(',');
+                builder.Append(report.TypicalRollouts.MedianScore).Append(',');
+                builder.Append(report.TypicalRollouts.Percentile10Score).Append(',');
+                builder.Append(report.PeakTypicalRollouts.ClearRate.ToString("0.###")).Append(',');
+                builder.Append(report.PeakTypicalRollouts.TimeoutRate.ToString("0.###")).Append(',');
+                builder.Append(report.PeakTypicalRollouts.FailRate.ToString("0.###")).Append(',');
+                builder.Append(report.TimeBoostedTypicalRollouts.FailRate.ToString("0.###")).Append(',');
+                builder.Append(report.TimeBoostedPeakTypicalRollouts.FailRate.ToString("0.###")).Append(',');
+                builder.Append(report.TypicalAverageUndos.ToString("0.##")).Append(',');
                 builder.Append(report.InitialAvailableActions).Append(',');
                 builder.Append(report.InitiallyBlockedMatches).Append(',');
                 builder.Append(report.StockMatchDependencies).Append(',');
